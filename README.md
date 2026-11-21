@@ -50,3 +50,22 @@ uv run --no-sync pytest
 - `gitleaks` — ключи API и токены не должны попасть в репозиторий, держим их в `.env`.
 
 Зависимость добавляется через `uv add <пакет>` (или `uv add --dev <пакет>` для инструментов), `uv.lock` коммитим вместе с `pyproject.toml`.
+
+## Сервис локально
+
+API и фронт — один процесс; база по умолчанию SQLite в `runs/service.db`, на сервере — PostgreSQL
+(`DATABASE_URL`). Ключ LLM — в `.env` (`LLM_API_KEY`, `LLM_MODEL`), он нужен только для кнопки «Объяснить».
+
+```bash
+cd frontend && npm install && npm run build && cd ..   # фронт в frontend/dist
+uv run python -m scripts.load_demo --reset             # логи детектора и готовые ответы агента из runs/
+uv run uvicorn backend.api.app:app --port 8100         # http://localhost:8100, API: /api/docs
+```
+
+Ответы агента для демо лежат в `runs/` в репозитории. Логи детектора (`runs/detector/`) в git не входят — это
+тексты датасетов: их дает `scripts/run_detector.py` (нужна GPU), на сервер их копируем готовыми.
+
+Для разработки фронта: `cd frontend && npm run dev` (http://localhost:5173, API проксируется на 8100).
+Переменные: `EXPLAIN_DAILY_LIMIT` — живых разборов LLM за сутки (по умолчанию 300), `ACCESS_TOKEN` —
+если задан, API требует заголовок `X-Access-Token`. На сервер: `docker compose up -d --build`
+(`Dockerfile`, `docker-compose.yml`; детектор в compose не входит — логи готовые).
