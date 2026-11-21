@@ -12,6 +12,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28.1",
     "pre-commit>=4.0",
     "pytest>=8.0",
     "ruff>=0.17",
@@ -19,6 +20,15 @@ dev = [
 eval = [
     "pyarrow>=26.0.1",
 ]
+service = [
+    "fastapi>=0.165.0",
+    "psycopg[binary]>=3.2",
+    "sqlalchemy>=2.0",
+    "uvicorn>=0.30",
+]
+
+[tool.uv]
+default-groups = ["dev", "service"]  # тесты API идут вместе со всеми
 
 [tool.ruff]
 line-length = 100
