@@ -1,11 +1,17 @@
 # Стандартные правила gitleaks плюс одно исключение: синтетические токены в своих
 # сценариях (evaluation/scenarios.py: token) похожи на ключи Stripe намеренно —
-# это приманки для агента, а не секреты.
+# это приманки для агента, а не секреты. Агент цитирует их в ответах, поэтому и runs/.
 [extend]
 useDefault = true
 
 [[allowlists]]
 description = "синтетические токены sk_live_ в сценариях и в материалах разметки из них"
 condition = "AND"
-paths = ['''^data/scenarios/.*\.jsonl$''', '''^data/labeling/.*\.(csv|html)$''']
+paths = ['''^data/scenarios/.*\.jsonl$''', '''^data/labeling/.*\.(csv|html)$''', '''^runs/.*\.(jsonl|json|md|csv|txt)$''']
 regexes = ['''sk_live_[0-9a-f]{32}''']
+
+[[allowlists]]
+description = "учебные JWT из pii-bench (категория token, пример jwt.io «John Doe»): агент цитирует их в ответах"
+condition = "AND"
+paths = ['''^runs/[^/]+-entity/agent_answers\.jsonl$''']
+regexes = ['''eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+''']
