@@ -1,4 +1,4 @@
-"""Точность агента с интервалами, бейзлайн «детектор как есть» и срезы — по сохраненным ответам, без LLM.
+"""Точность агента с интервалами, бейзлайны без LLM и срезы — по сохраненным ответам, без LLM.
 
     uv run python -m scripts.agent_slices            # → docs/reports/metrics/agent.md
     uv run python -m scripts.agent_slices --set v5   # детектор v5 → docs/reports/metrics/agent-v5.md
@@ -17,7 +17,9 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
+from backend.agent.cases import build_cases
 from evaluation.agent_metrics import as_filter, macro_f1, misses, per_class, policy_mismatch
+from evaluation.baselines import mask_all, rules
 from evaluation.coverage import place_only
 from evaluation.stats import cluster_bootstrap, interval, wilson
 from scripts.evaluate import load_records
@@ -221,14 +223,17 @@ def main() -> int:
     args.out = args.out or out
 
     meta: dict[str, dict] = {}  # сессия → длина и домен
+    baseline: dict[str, dict[str, str]] = {}  # case_id → вердикт бейзлайна
     for log in dict.fromkeys(s.log for s in sources):
-        for domain, session, _, _ in load_records(Path(log)):
+        for domain, session, detection, _ in load_records(Path(log)):
             meta[session.id] = {
                 "chars": sum(len(m.text) for m in session.messages),
                 "domain": domain,
             }
+            for case in build_cases(detection, session):
+                baseline[case.id] = {"mask_all": mask_all(case), "rules": rules(case, session)}
 
-    head, filters, mismatch = [], [], []
+    head, filters, mismatch, base, base_filters = [], [], [], [], []
     answers: dict[str, list[dict]] = {}
     for s in sources:
         rows = load(s.answers)
@@ -250,6 +255,25 @@ def main() -> int:
         mismatch.append(
             f"| {s.dataset}, {s.prompt} | {len(wrong)} | {cells} | {rest} "
             f"| {100 * (len(good) - rest) / len(good):.1f} % |"
+        )
+        known = [r for r in good if r["case_id"] in baseline]
+        if len(known) != len(good):
+            raise ValueError(f"{s.answers}: {len(good) - len(known)} находок нет в логе {s.log}")
+        by = {
+            name: [{**r, "got": baseline[r["case_id"]][name]} for r in good]
+            for name in ("mask_all", "rules")
+        }
+        base.append(
+            f"| {s.dataset} | {s.sample} | {s.prompt} | {len(good)} | **{share(k, len(good))}** "
+            f"| {share(agree, len(good))} | {share(sum(map(ok, by['mask_all'])), len(good))} "
+            f"| {share(sum(map(ok, by['rules'])), len(good))} "
+            f"| {macro_f1(per_class(by['rules'])):.2f} |"
+        )
+        rf, rm = as_filter(by["rules"]), misses(by["rules"])
+        base_filters.append(
+            f"| {s.dataset}, правила кодом | {share(rf.false_removed, rf.false_found)} "
+            f"| {share(rf.true_lost, rf.true_found)} | {share(rm.found, rm.missed)} "
+            f"| {share(rm.false_alarms, rm.clean)} |"
         )
         flt, ms = as_filter(good), misses(good)
         filters.append(
@@ -312,6 +336,29 @@ def main() -> int:
         "«Остальные находки тех же сессий» — без отбора по вердикту, но сессии те же, что в выборке. "
         "Строки v1 и v2 — разные промпты на разных находках: сравнивать их напрямую нельзя.",
         "",
+        "## Бейзлайны без LLM",
+        "",
+        "Агент — объяснятор: вердикт у него идет с объяснением, цитатами и рекомендацией, у бейзлайнов — "
+        "только вердикт. Здесь сравнивается точность вердикта на тех же находках "
+        "(`evaluation/baselines.py`):",
+        "",
+        "- *детектор прав* — всегда соглашаться с детектором;",
+        "- *маскировать всё* — маскировать все, на что указали детектор или код;",
+        "- *детектор + правила кодом* — те же проверки, что агент получает как факты (контрольные "
+        "суммы, форматы, «слово вместо значения», реквизиты организации, info@ и 8-800, значение "
+        "целиком и склейка по репликам), но решает код. Ни один бейзлайн не говорит «не уверен».",
+        "",
+        "| Набор | Выборка | Промпт | Находок | Агент (LLM + харнесс) | Детектор прав | Маскировать всё "
+        "| Детектор + правила кодом | macro-F1 правил |",
+        "|---|---|---|---|---|---|---|---|---|",
+        *base,
+        "",
+        "Правила кодом как фильтр (сравнить со строками агента в следующей таблице):",
+        "",
+        "| Набор | Снял ложных срабатываний | Потерял настоящих ПДн | Нашел пропусков | Ложных тревог |",
+        "|---|---|---|---|---|",
+        *base_filters,
+        "",
         "## Агент после детектора",
         "",
         "| Набор | Снял ложных срабатываний | Потерял настоящих ПДн | Нашел пропусков | Ложных тревог "
@@ -359,7 +406,7 @@ def main() -> int:
     ]
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text("\n".join(text).rstrip("\n") + "\n", "utf-8", newline="\n")
-    print("\n".join([*head, "", *worst]))
+    print("\n".join([*head, "", *base, "", *worst]))
     print(f"\n→ {args.out}")
     return 0
 
