@@ -15,9 +15,10 @@ import json
 import random
 import statistics
 import sys
+import threading
 import time
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict
 from pathlib import Path
 
@@ -155,7 +156,23 @@ def make_agent(agent: str, model: str | None, big_model: str | None = None, vote
     return Harness(chat, MODES[agent]).explain
 
 
-def run_agent(picked, workers: int, explain):
+def run_agent(picked, workers: int, explain, sink: Path | None = None, max_cost: float = 0):
+    """Ответы агента по находкам в исходном порядке.
+
+    sink — файл, куда каждый ответ дописывается сразу, как готов: упавший прогон не теряет
+    оплаченное. max_cost — потолок расхода в USD: после него новые находки не запускаются.
+    """
+    spent = [0.0]  # общий для потоков: учитывается до того, как поток возьмет следующую находку
+    lock = threading.Lock()
+
+    def guarded(item):
+        if max_cost and spent[0] >= max_cost:
+            return None
+        row = one(item)
+        with lock:
+            spent[0] += (row.get("telemetry") or {}).get("cost", 0)
+        return row
+
     def one(item):
         want, want_cat, domain, session, log, case = item
         for attempt in range(1, ATTEMPTS + 1):  # bothub временами отдаёт 502 или пустой ответ
@@ -185,14 +202,29 @@ def run_agent(picked, workers: int, explain):
             "telemetry": asdict(telemetry),
         }
 
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        rows = []
-        for i, row in enumerate(pool.map(one, picked), 1):
-            rows.append(row)
-            print(
-                f"[{i}/{len(picked)}] {row['case_id']} эталон {row['expected']} → агент {row['got']}"
-            )
-    return rows
+    rows: list[dict | None] = [None] * len(picked)
+    out = sink.open("a", encoding="utf-8") if sink else None
+    try:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {pool.submit(guarded, item): i for i, item in enumerate(picked)}
+            for done, future in enumerate(as_completed(futures), 1):
+                row = future.result()
+                if row is None:
+                    continue
+                rows[futures[future]] = row
+                if out:
+                    out.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    out.flush()
+                print(
+                    f"[{done}/{len(picked)}] {row['case_id']} эталон {row['expected']}"
+                    f" → агент {row['got']}, расход ${spent[0]:.3f}"
+                )
+    finally:
+        if out:
+            out.close()
+    if max_cost and spent[0] >= max_cost:
+        print(f"Остановлено по потолку расхода ${max_cost}: разобрано {sum(map(bool, rows))}")
+    return [r for r in rows if r]
 
 
 def agent_report(rows, sizes, previous_ids: set[str] | None = None) -> list[str]:

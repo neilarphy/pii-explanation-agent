@@ -12,6 +12,7 @@ repos:
       - id: check-merge-conflict
       - id: check-added-large-files  # датасеты скачиваем скриптом, а не коммитим
         args: [--maxkb=1024]
+        exclude: ^runs/  # ответы агента — оплаченные результаты, а не датасеты
       - id: detect-private-key
 
   - repo: https://github.com/astral-sh/ruff-pre-commit

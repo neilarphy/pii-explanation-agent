@@ -1,0 +1,35 @@
+{"session_id": "sc-name_dative-1", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 770, "completion_tokens": 887, "cost": 0.0005359}}
+{"session_id": "sc-name_dative-2", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 684, "completion_tokens": 570, "cost": 0.00036708}}
+{"session_id": "sc-name_dative-3", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 691, "completion_tokens": 1085, "cost": 0.00062542}}
+{"session_id": "sc-name_dative-4", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 699, "completion_tokens": 724, "cost": 0.00044587999999999995}}
+{"session_id": "sc-name_dative-5", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 764, "completion_tokens": 725, "cost": 0.00045418}}
+{"session_id": "sc-name_genitive-1", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 705, "completion_tokens": 732, "cost": 0.0004506}}
+{"session_id": "sc-name_genitive-2", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 721, "completion_tokens": 567, "cost": 0.00037002}}
+{"session_id": "sc-name_genitive-3", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 770, "completion_tokens": 581, "cost": 0.00038289999999999993}}
+{"session_id": "sc-name_genitive-4", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 717, "completion_tokens": 567, "cost": 0.00036953999999999996}}
+{"session_id": "sc-name_genitive-5", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 748, "completion_tokens": 637, "cost": 0.00040825999999999997}}
+{"session_id": "sc-name_patronymic-1", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 750, "completion_tokens": 574, "cost": 0.000377}}
+{"session_id": "sc-name_patronymic-2", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 738, "completion_tokens": 1086, "cost": 0.00063156}}
+{"session_id": "sc-name_patronymic-3", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 780, "completion_tokens": 418, "cost": 0.0003026}}
+{"session_id": "sc-name_patronymic-4", "found": [], "dropped": [{"turn": 0, "quote": "Анна Сергеевна", "type": "PERSON", "reason": "пересекается с уже найденным"}], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 749, "completion_tokens": 729, "cost": 0.00045437999999999994}}
+{"session_id": "sc-name_patronymic-5", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 736, "completion_tokens": 1146, "cost": 0.00066132}}
+{"session_id": "sc-name_lowercase-1", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 704, "completion_tokens": 472, "cost": 0.00032048}}
+{"session_id": "sc-name_lowercase-2", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 694, "completion_tokens": 851, "cost": 0.00050878}}
+{"session_id": "sc-name_lowercase-3", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 698, "completion_tokens": 2525, "cost": 0.00134626}}
+{"session_id": "sc-name_lowercase-4", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 705, "completion_tokens": 457, "cost": 0.00031309999999999997}}
+{"session_id": "sc-name_lowercase-5", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 688, "completion_tokens": 476, "cost": 0.00032056}}
+{"session_id": "sc-address_plain-1", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 805, "completion_tokens": 1595, "cost": 0.0008941000000000001}}
+{"session_id": "sc-address_plain-2", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 679, "completion_tokens": 1223, "cost": 0.00069298}}
+{"session_id": "sc-address_plain-3", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 702, "completion_tokens": 1119, "cost": 0.00064374}}
+{"session_id": "sc-address_plain-4", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 694, "completion_tokens": 824, "cost": 0.00049528}}
+{"session_id": "sc-address_plain-5", "found": [{"id": "sc-address_plain-5-t0-l1", "kind": "llm", "turn": 0, "start": 19, "end": 25, "text": "Ленина", "type": "ADDRESS", "entity_id": null}], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 689, "completion_tokens": 1638, "cost": 0.00090168}}
+{"session_id": "sc-split_document-1", "found": [], "dropped": [{"turn": 2, "quote": "9055510", "type": "MILITARY_ID", "reason": "пересекается с уже найденным"}], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 657, "completion_tokens": 934, "cost": 0.00054584}}
+{"session_id": "sc-split_document-2", "found": [{"id": "sc-split_document-2-t0-l1", "kind": "llm", "turn": 0, "start": 69, "end": 77, "text": "Серия АВ", "type": "MILITARY_ID", "entity_id": null}], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 672, "completion_tokens": 1285, "cost": 0.00072314}}
+{"session_id": "sc-split_document-3", "found": [], "dropped": [{"turn": 0, "quote": "серия МЗ", "type": "MILITARY_ID", "reason": "пересекается с уже найденным"}], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 656, "completion_tokens": 1066, "cost": 0.00061172}}
+{"session_id": "sc-split_document-4", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 674, "completion_tokens": 1203, "cost": 0.00068238}}
+{"session_id": "sc-split_document-5", "found": [], "dropped": [{"turn": 2, "quote": "9207206", "type": "MILITARY_ID", "reason": "пересекается с уже найденным"}], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 658, "completion_tokens": 387, "cost": 0.00027246}}
+{"session_id": "sc-no_pii_office-1", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 768, "completion_tokens": 726, "cost": 0.00045516}}
+{"session_id": "sc-no_pii_office-2", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 803, "completion_tokens": 593, "cost": 0.00039286}}
+{"session_id": "sc-no_pii_office-3", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 865, "completion_tokens": 706, "cost": 0.00045679999999999994}}
+{"session_id": "sc-no_pii_office-4", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 809, "completion_tokens": 524, "cost": 0.00035908}}
+{"session_id": "sc-no_pii_office-5", "found": [], "dropped": [], "error": null, "telemetry": {"llm_calls": 1, "prompt_tokens": 814, "completion_tokens": 497, "cost": 0.00034617999999999997}}

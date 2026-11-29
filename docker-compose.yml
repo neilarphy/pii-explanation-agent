@@ -1,0 +1,30 @@
+# Сервер без GPU: PostgreSQL и приложение (API + фронт). Детектор сюда не входит — логи готовые.
+#   docker compose up -d --build
+#   docker compose run --rm app uv run --no-sync python -m scripts.load_demo --reset   # демо из ./runs
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pii
+      POSTGRES_USER: pii
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pii}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pii"]
+      interval: 5s
+      retries: 10
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env  # LLM_API_KEY, LLM_MODEL; ACCESS_TOKEN и EXPLAIN_DAILY_LIMIT — по желанию
+    environment:
+      DATABASE_URL: postgresql+psycopg://pii:${POSTGRES_PASSWORD:-pii}@db:5432/pii
+    volumes:
+      - ./runs:/app/runs:ro
+    ports:
+      - "8100:8100"
+volumes:
+  pgdata:
