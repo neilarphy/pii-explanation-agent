@@ -1,0 +1,328 @@
+"""Точность агента с интервалами, бейзлайн «детектор как есть» и срезы — по сохраненным ответам, без LLM.
+
+    uv run python -m scripts.agent_slices            # → docs/reports/metrics/agent.md
+
+Основной агент (qwen3.8-27b, харнесс). Одна точность на набор прячет разброс: здесь же она по типам
+детектора, ожидаемым вердиктам, видам находок, доменам и длине диалога, у каждой доли — 95 % интервал
+Уилсона, у точности набора — еще и кластерный бутстрап по сессиям. Как читать — docs/metrics.md.
+"""
+
+import argparse
+import json
+import re
+import sys
+from collections import defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+
+from evaluation.agent_metrics import as_filter, macro_f1, misses, per_class, policy_mismatch
+from evaluation.coverage import place_only
+from evaluation.stats import cluster_bootstrap, interval, wilson
+from scripts.evaluate import load_records
+
+OUT = Path("docs/reports/metrics/agent.md")
+MIN_SLICE = 20  # худший срез ищем среди срезов не меньше этого
+
+
+@dataclass(frozen=True)
+class Source:
+    dataset: str
+    answers: str
+    prompt: str
+    sample: str
+    log: str
+
+
+SOURCES = (
+    Source(
+        "Свои сценарии",
+        "runs/iter7b-scenarios/qwen3.8-27b__harness.jsonl",
+        "v2",
+        "все находки",
+        "runs/detector/scenarios-v1.jsonl",
+    ),
+    Source(
+        "Спорные числа",
+        "runs/iter7b-ambiguous/qwen3.8-27b__harness.jsonl",
+        "v2",
+        "все находки",
+        "runs/detector/ambiguous-v1.jsonl",
+    ),
+    Source(
+        "Трудные ПДн (hidden-v1)",
+        "runs/iter10-fill/hidden.jsonl",
+        "v2",
+        "все находки",
+        "runs/detector/hidden-v1.jsonl",
+    ),
+    Source(
+        "pii-bench",
+        "runs/iter7-domain/qwen3.8-27b__harness.jsonl",
+        "v1",
+        "до 60 на ожидаемый вердикт",
+        "runs/detector/pii-bench.jsonl",
+    ),
+    Source(
+        "pii-bench",
+        "runs/iter10-fill/pii-bench.jsonl",
+        "v2",
+        "остальные находки тех же сессий",
+        "runs/detector/pii-bench.jsonl",
+    ),
+    Source(
+        "redmadrobot",
+        "runs/iter7-redmadrobot/qwen3.8-27b__harness.jsonl",
+        "v1",
+        "до 60 на ожидаемый вердикт",
+        "runs/detector/redmadrobot.jsonl",
+    ),
+    Source(
+        "redmadrobot",
+        "runs/iter10-fill/redmadrobot.jsonl",
+        "v2",
+        "остальные находки тех же сессий",
+        "runs/detector/redmadrobot.jsonl",
+    ),
+)
+# Срезы — на находках без отбора по вердикту: там доли вердиктов как в наборе
+SLICED = ("runs/iter10-fill/pii-bench.jsonl", "runs/iter10-fill/redmadrobot.jsonl")
+AGREE = ("true_pii", "no_issue")  # детектор прав
+KIND = {
+    "entity": "детектор принял",
+    "rejected": "детектор отклонил",
+    "scan": "нашел код",
+    "llm": "нашла модель",
+}
+LENGTH = ((200, "до 200 символов"), (400, "200–400"), (800, "400–800"), (10**9, "больше 800"))
+_SESSION = re.compile(r"^(.*)-t\d+-")
+# Ошибки, похожие на расхождение разметки набора с политикой проекта, — кандидаты на проверку человеком
+DISAGREE = (
+    "политика",
+    "город без улицы",
+    "почта, агент счел ящиком организации",
+    "дата без разметки",
+)
+
+
+def disagreement(r: dict) -> str | None:
+    """Почему эталон и агент могли разойтись не по вине агента; None — похоже на ошибку агента."""
+    says_pii = r["expected"] in ("true_pii", "missed_pii")
+    agent_pii = r["got"] in ("true_pii", "missed_pii")
+    if policy_mismatch(r):
+        return DISAGREE[0]
+    if r.get("type") == "ADDRESS" and says_pii and not agent_pii and place_only(r["text"]):
+        return DISAGREE[1]
+    if r.get("type") == "EMAIL" and says_pii and r["got"] == "false_positive":
+        return DISAGREE[2]
+    if r.get("type") == "DATE_OF_BIRTH" and not says_pii and agent_pii:
+        return DISAGREE[3]  # даты рождения не размечает ни один набор: эталон «не ПДн» по умолчанию
+    return None
+
+
+def session_of(case_id: str) -> str:
+    m = _SESSION.match(case_id)
+    return m.group(1) if m else case_id
+
+
+def load(path: str) -> list[dict]:
+    return [json.loads(line) for line in Path(path).read_text("utf-8").splitlines() if line.strip()]
+
+
+def ok(r: dict) -> bool:
+    return r["expected"] == r["got"]
+
+
+def share(k: int, n: int) -> str:
+    if not n:
+        return "—"
+    lo, hi = wilson(k, n)
+    return f"{k}/{n} = {100 * k / n:.1f} % ({interval(lo, hi)})"
+
+
+def accuracy_by_session(rows: list[dict]) -> tuple[float, float]:
+    groups = defaultdict(list)
+    for r in rows:
+        groups[session_of(r["case_id"])].append(ok(r))
+
+    def stat(sample):
+        n = sum(len(g) for g in sample)
+        return sum(sum(g) for g in sample) / n if n else 0.0
+
+    return cluster_bootstrap(list(groups.values()), stat)
+
+
+def slice_table(title: str, rows: list[dict], key, order=None) -> tuple[list[str], list]:
+    groups = defaultdict(list)
+    for r in rows:
+        groups[key(r)].append(r)
+    names = order or sorted(groups, key=lambda g: -len(groups[g]))
+    lines = [
+        f"**{title}**",
+        "",
+        "| Срез | Находок | Точность агента (95 %) | Детектор прав |",
+        "|---|---|---|---|",
+    ]
+    found = []
+    for name in names:
+        items = groups.get(name, [])
+        if not items:
+            continue
+        k = sum(ok(r) for r in items)
+        agree = sum(r["expected"] in AGREE for r in items)
+        lines.append(
+            f"| {name} | {len(items)} | {share(k, len(items))} | {100 * agree / len(items):.0f} % |"
+        )
+        if len(items) >= MIN_SLICE:
+            found.append((k / len(items), name, k, len(items)))
+    return [*lines, ""], found
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out", type=Path, default=OUT)
+    args = parser.parse_args()
+
+    meta: dict[str, dict] = {}  # сессия → длина и домен
+    for log in dict.fromkeys(s.log for s in SOURCES):
+        for domain, session, _, _ in load_records(Path(log)):
+            meta[session.id] = {
+                "chars": sum(len(m.text) for m in session.messages),
+                "domain": domain,
+            }
+
+    head, filters, mismatch = [], [], []
+    answers: dict[str, list[dict]] = {}
+    for s in SOURCES:
+        rows = load(s.answers)
+        good = [r for r in rows if r["got"] != "ошибка"]
+        answers[s.answers] = good
+        k = sum(ok(r) for r in good)
+        lo, hi = accuracy_by_session(good)
+        agree = sum(r["expected"] in AGREE for r in good)
+        sessions = len({session_of(r["case_id"]) for r in good})
+        head.append(
+            f"| {s.dataset} | {s.sample} | {s.prompt} | {len(good)} | {sessions} "
+            f"| **{share(k, len(good))}** | {interval(lo, hi)} | {share(agree, len(good))} "
+            f"| {macro_f1(per_class(good)):.2f} | {len(rows) - len(good)} |"
+        )
+        wrong = [r for r in good if not ok(r)]
+        why = [disagreement(r) for r in wrong]
+        cells = " | ".join(str(why.count(d)) for d in DISAGREE)
+        rest = why.count(None)
+        mismatch.append(
+            f"| {s.dataset}, {s.prompt} | {len(wrong)} | {cells} | {rest} "
+            f"| {100 * (len(good) - rest) / len(good):.1f} % |"
+        )
+        flt, ms = as_filter(good), misses(good)
+        filters.append(
+            f"| {s.dataset}, {s.prompt} | {share(flt.false_removed, flt.false_found)} "
+            f"| {share(flt.true_lost, flt.true_found)} | {share(ms.found, ms.missed)} "
+            f"| {share(ms.false_alarms, ms.clean)} | {flt.to_human + ms.to_human} |"
+        )
+
+    slices, worst = [], []
+    for path in SLICED:
+        rows = answers[path]
+        name = rows[0]["domain"] if rows[0]["domain"] == "redmadrobot" else "pii-bench"
+        slices += [f"### {name}, промпт v2, {len(rows)} находок", ""]
+        tables = [
+            ("По типу детектора", lambda r: r.get("type") or "—", None),
+            ("По ожидаемому вердикту", lambda r: r["expected"], None),
+            ("По виду находки", lambda r: KIND.get(r.get("kind"), r.get("kind")), None),
+            (
+                "По длине диалога",
+                lambda r: next(
+                    label
+                    for limit, label in LENGTH
+                    if meta.get(session_of(r["case_id"]), {}).get("chars", 0) < limit
+                ),
+                [label for _, label in LENGTH],
+            ),
+        ]
+        if name == "pii-bench":
+            tables.append(("По домену", lambda r: r["domain"], None))
+        found_all = []
+        for title, key, order in tables:
+            lines, found = slice_table(title, rows, key, order)
+            slices += lines
+            found_all += [(acc, f"{title.lower()}: {n}", k, total) for acc, n, k, total in found]
+        _, label, k, total = min(found_all)
+        worst.append(f"| {name} | {label} | {share(k, total)} |")
+
+    text = [
+        "# Метрики агента: интервалы, бейзлайн, срезы",
+        "",
+        "Основной агент — qwen3.8-27b с харнессом. Считается по сохраненным ответам, без LLM: "
+        "`uv run python -m scripts.agent_slices`. Как читать — [docs/metrics.md](../../metrics.md).",
+        "",
+        "## Точность по наборам",
+        "",
+        "Точность — доля находок, где вердикт агента совпал с эталоном. В скобках 95 % интервал Уилсона "
+        "по находкам; рядом — кластерный бутстрап по сессиям (находки одной сессии не независимы, "
+        "интервал шире и честнее). «Детектор прав» — бейзлайн без агента: точность, если всегда "
+        "отвечать, что детектор не ошибся.",
+        "",
+        "| Набор | Выборка | Промпт | Находок | Сессий | Точность агента | Бутстрап по сессиям "
+        "| Детектор прав (бейзлайн) | macro-F1 | Сбоев |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+        *head,
+        "",
+        "Выборка «до 60 на вердикт» завышает долю ошибок детектора, поэтому бейзлайн на ней около 50 %. "
+        "«Остальные находки тех же сессий» — без отбора по вердикту, но сессии те же, что в выборке. "
+        "Строки v1 и v2 — разные промпты на разных находках: сравнивать их напрямую нельзя.",
+        "",
+        "## Агент после детектора",
+        "",
+        "| Набор | Снял ложных срабатываний | Потерял настоящих ПДн | Нашел пропусков | Ложных тревог "
+        "| На человека |",
+        "|---|---|---|---|---|---|",
+        *filters,
+        "",
+        "- *Снял ложных* — из принятых детектором находок, которые по эталону не ПДн, агент сказал «ложное»;",
+        "- *Потерял настоящих* — из принятых детектором настоящих ПДн агент сказал «ложное» (самая дорогая ошибка);",
+        "- *Нашел пропусков* — из отклоненных детектором или найденных кодом настоящих ПДн агент сказал «пропуск»;",
+        "- *Ложных тревог* — из таких же фрагментов без ПДн агент сказал «пропуск».",
+        "",
+        "## Сколько ошибок может быть расхождением разметки",
+        "",
+        "Эталон агента выведен из разметки набора (`evaluation.metrics.expected`), а наборы размечают "
+        "не по нашей политике (`docs/pii-policy.md`): redmadrobot считает ПДн отдельный город и почту "
+        "организации, даты рождения не размечает никто. Ниже — ошибки, которые похожи на такое "
+        "расхождение. Это кандидаты на проверку человеком, а не засчитанные ответы: последняя колонка — "
+        "верхняя граница точности, если все они окажутся расхождением разметки.",
+        "",
+        "- *политика* — общий ящик организации, 8-800, публичная тестовая карта "
+        "(`evaluation.agent_metrics.policy_mismatch`);",
+        "- *город без улицы* — адрес без цифр и слов «ул.», «д.», «пр.» и т. п., агент сказал «не ПДн»;",
+        "- *почта* — эталон «ПДн», агент сказал «ложное»: в redmadrobot это почти всегда адреса "
+        "компаний (ooo-…@mail.ru), но проверено глазами только на redmadrobot;",
+        "- *дата без разметки* — агент назвал ПДн дату рождения, а в эталоне ее нет.",
+        "",
+        "| Набор | Ошибок | Политика | Город без улицы | Почта | Дата без разметки | Остальные "
+        "| Верхняя граница точности |",
+        "|---|---|---|---|---|---|---|---|",
+        *mismatch,
+        "",
+        "## Худший срез (не меньше 20 находок)",
+        "",
+        "| Набор | Срез | Точность |",
+        "|---|---|---|",
+        *worst,
+        "",
+        "## Срезы",
+        "",
+        "Только находки без отбора по вердикту (доразбор, промпт v2). «Детектор прав» — доля находок "
+        "среза, где детектор не ошибся: срез, где детектор часто ошибается, труднее и для агента.",
+        "",
+        *slices,
+    ]
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text("\n".join(text).rstrip("\n") + "\n", "utf-8", newline="\n")
+    print("\n".join([*head, "", *worst]))
+    print(f"\n→ {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

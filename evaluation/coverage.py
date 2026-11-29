@@ -45,10 +45,15 @@ def is_placeholder(text: str) -> bool:
     return re.fullmatch(r"(?:(\d)\1+)+", d) is not None
 
 
+def place_only(text: str) -> bool:
+    """Город, регион или страна без улицы и номера дома: по политике не ПДн."""
+    return not _digits(text) and not _STREET.search(text)
+
+
 def classify(g: GoldSpan, profile_types: set[str]) -> str:
     if g.type == "IP_ADDRESS":
         return IP
-    if g.type == "ADDRESS" and not _digits(g.text) and not _STREET.search(g.text):
+    if g.type == "ADDRESS" and place_only(g.text):
         return CITY
     if is_placeholder(g.text):
         return PLACEHOLDER
