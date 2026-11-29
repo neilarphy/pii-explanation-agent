@@ -1509,3 +1509,26 @@ pre.md {
     max-width: 100%;
   }
 }
+
+/* окно ввода токена доступа */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.5);
+}
+
+.token-card {
+  display: grid;
+  gap: 14px;
+  width: min(420px, 100%);
+}
+
+.token-card .card-head,
+.token-card p {
+  margin: 0;
+}

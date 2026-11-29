@@ -23,7 +23,8 @@ def load_env_file(path: Path = ENV_FILE) -> None:
         os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
 
-def _client(model: str | None):
+def _client(model: str | None, **options):
+    """options — timeout и max_retries клиента OpenAI; без них — значения библиотеки (оценка)."""
     from openai import OpenAI
 
     load_env_file()
@@ -32,7 +33,11 @@ def _client(model: str | None):
     model = model or os.environ.get("LLM_MODEL")
     if not api_key or not model:
         raise RuntimeError("Задайте переменные окружения LLM_API_KEY и LLM_MODEL")
-    client = OpenAI(api_key=api_key, base_url=os.environ.get("LLM_BASE_URL", DEFAULT_BASE_URL))
+    client = OpenAI(
+        api_key=api_key,
+        base_url=os.environ.get("LLM_BASE_URL", DEFAULT_BASE_URL),
+        **{k: v for k, v in options.items() if v is not None},
+    )
     return client, model
 
 
@@ -71,12 +76,24 @@ class Reply:
 Chat = Callable[[list[dict], list[dict] | None], Reply]
 
 
-def chat_from_env(model: str | None = None) -> Chat:
-    """Как client_from_env, но с инструментами (OpenAI function calling) и счётчиком токенов."""
-    client, model = _client(model)
+def chat_from_env(
+    model: str | None = None,
+    *,
+    timeout: float | None = None,
+    max_retries: int | None = None,
+    max_tokens: int | None = None,
+) -> Chat:
+    """Как client_from_env, но с инструментами (OpenAI function calling) и счётчиком токенов.
+
+    timeout, max_retries, max_tokens задает сервис, чтобы зависший вызов не держал запрос; оценка их
+    не задает: потолок токенов обрезал бы редкие длинные рассуждения и менял бы ответы агента.
+    """
+    client, model = _client(model, timeout=timeout, max_retries=max_retries)
 
     def chat(messages: list[dict], tools: list[dict] | None = None) -> Reply:
-        extra = {"tools": tools} if tools else {}
+        extra: dict = {"tools": tools} if tools else {}
+        if max_tokens is not None:
+            extra["max_tokens"] = max_tokens
         response = client.chat.completions.create(
             model=model, messages=messages, temperature=0, **extra
         )

@@ -19,7 +19,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    env_file: .env  # LLM_API_KEY, LLM_MODEL; ACCESS_TOKEN и EXPLAIN_DAILY_LIMIT — по желанию
+    env_file: .env  # LLM_API_KEY, LLM_MODEL, ACCESS_TOKEN (без него не стартует); EXPLAIN_DAILY_LIMIT — по желанию
     environment:
       DATABASE_URL: postgresql+psycopg://pii:${POSTGRES_PASSWORD:-pii}@db:5432/pii
     volumes:

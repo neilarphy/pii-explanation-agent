@@ -15,6 +15,9 @@ ERRORS = ("false_positive", "missed_pii")  # детектор ошибся
 VERDICTS = ("true_pii", "false_positive", "missed_pii", "uncertain", "no_issue")
 
 
+FAIL_OPEN = "fail_open"  # сбой LLM: ответ-заглушка, находка не считается разобранной
+
+
 def add_session(db: Db, dataset: str, session: Session, log: DetectionLog) -> SessionRow:
     cases = build_cases(log, session)
     kinds = Counter(c.kind for c in cases)
@@ -72,10 +75,18 @@ def latest_answers(db: Db, session_ids: list[str]) -> dict[tuple[str, str], Answ
     return {(r.session_id, r.case_id): r for r in rows}
 
 
+def explained_answers(db: Db, session_ids: list[str]) -> dict[tuple[str, str], AnswerRow]:
+    """Текущие ответы без сбоев LLM: для счетчиков разобранного, вердиктов и сводки."""
+    return {k: r for k, r in latest_answers(db, session_ids).items() if r.source != FAIL_OPEN}
+
+
 def live_today(db: Db) -> int:
+    """Вызовы агента за сутки, включая сбои: упавший вызов тоже мог потратить токены."""
     since = datetime.now(UTC) - timedelta(days=1)
     return db.scalar(
-        select(func.count()).where(AnswerRow.source == "live", AnswerRow.created_at >= since)
+        select(func.count()).where(
+            AnswerRow.source.in_(("live", FAIL_OPEN)), AnswerRow.created_at >= since
+        )
     )
 
 
@@ -122,7 +133,7 @@ def session_list(
     if dataset:
         stmt = stmt.where(SessionRow.dataset == dataset)
     rows = list(db.scalars(stmt))
-    answers = latest_answers(db, [r.id for r in rows])
+    answers = explained_answers(db, [r.id for r in rows])
     by_session: dict[str, Counter] = {r.id: Counter() for r in rows}
     for (sid, _), a in answers.items():
         by_session[sid][a.verdict] += 1
@@ -185,7 +196,7 @@ def stats(db: Db, dataset: str | None = None) -> dict:
     if dataset:
         stmt = stmt.where(SessionRow.dataset == dataset)
     rows = list(db.scalars(stmt))
-    answers = latest_answers(db, [r.id for r in rows])
+    answers = explained_answers(db, [r.id for r in rows])
     cases: Counter = Counter()
     for r in rows:
         cases.update(r.case_types or {})

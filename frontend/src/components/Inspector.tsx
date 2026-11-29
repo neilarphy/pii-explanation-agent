@@ -3,6 +3,13 @@ import { useState } from "react";
 import { api, ApiError, type Citation, type Finding, type SessionDetail } from "../api";
 import { caps, CATEGORY, KIND, KIND_TONE, REASON, REC_KIND, rub, VERDICT } from "../labels";
 
+const SOURCE: Record<string, string> = {
+  live: "Разобрано в сервисе",
+  demo: "Из сохраненного прогона",
+  fail_open: "Сбой агента: «Объяснить» запустит разбор заново",
+};
+const SOURCE_TONE: Record<string, string | undefined> = { live: "blue", fail_open: "warn" };
+
 interface Props {
   session: SessionDetail;
   finding: Finding;
@@ -188,8 +195,8 @@ export function Inspector({ session, finding, onResult, onCite }: Props) {
             )}
 
             <div className="meta">
-              <span className="tag" data-tone={result.source === "live" ? "blue" : undefined}>
-                {result.source === "live" ? "Разобрано в сервисе" : "Из сохраненного прогона"}
+              <span className="tag" data-tone={SOURCE_TONE[result.source]}>
+                {SOURCE[result.source]}
               </span>
               {result.model && <span className="tag mono">{result.model}</span>}
               {result.cost_usd > 0 && (
