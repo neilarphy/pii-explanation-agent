@@ -35,6 +35,12 @@ BALANCE = [
     ("19.11, итерация 6б", "пополнено до ≈ 9 млн"),
     ("20.11, старт итерации 7", "≈ 6.4 млн"),
     ("20.11, старт итерации 8", "9.8 млн после пополнения"),
+    ("29.11, финал: до прогонов", "≈ 6 млн"),
+    (
+        "29.11, финал: агент на логах v5 (dev)",
+        "≈ 2.15 млн по usage.cost, из них ≈ 0.28 млн — дубли: после перезапуска сессии два процесса "
+        "разбирали одни находки; дубли из runs/v5-dev/ удалены, поэтому в таблице выше их нет",
+    ),
 ]
 
 # Итерация 8: оценка до шага и факт после (капсы; факт — по usage.cost в прогонах шага).
@@ -90,6 +96,8 @@ def iteration_of(path: Path) -> str:
         return "6"
     if m := re.match(r"iter(\d+)", top):
         return m.group(1)
+    if top in ("v5-dev", "dryrun", "final"):
+        return "11"  # финал: агент на логах детектора v5, сухой прогон, test-v1
     return "1"  # eval-* — первый сквозной прогон
 
 
@@ -128,11 +136,27 @@ def read_run(path: Path, root: Path) -> Run:
     return run
 
 
+def _has_telemetry(path: Path) -> bool:
+    """Ответы агента или судьи: в первой строке есть телеметрия (логи детектора — без нее)."""
+    with path.open(encoding="utf-8") as f:
+        first = f.readline()
+    try:
+        row = json.loads(first)
+    except json.JSONDecodeError:
+        return False
+    return isinstance(row, dict) and ("telemetry" in row or "cost" in row)
+
+
 def collect(root: Path) -> list[Run]:
+    # раньше — только judge.jsonl, agent_answers.jsonl и <модель>__<режим>.jsonl: доразбор итерации 10
+    # (runs/iter10-fill/<набор>.jsonl) в таблицу не попадал
     files = [
         p
         for p in sorted(root.rglob("*.jsonl"))
-        if p.name == "judge.jsonl" or p.name == "agent_answers.jsonl" or "__" in p.stem
+        if p.name == "judge.jsonl"
+        or p.name == "agent_answers.jsonl"
+        or "__" in p.stem
+        or _has_telemetry(p)
     ]
     return [read_run(p, root.parent) for p in files]
 
@@ -213,7 +237,7 @@ def main() -> int:
     args = ap.parse_args()
     text = report(collect(args.runs))
     if args.out:
-        args.out.write_text(text, "utf-8")
+        args.out.write_text(text, "utf-8", newline="\n")
     print(text)
     return 0
 

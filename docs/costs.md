@@ -9,7 +9,7 @@
 
 | Итерация | Прогонов | Ответов | Вызовов LLM | Токенов вход / выход | Капсов, млн | Основа |
 |---|---|---|---|---|---|---|
-| 1 | 1 | 50 | — | 0 / 0 | — | нет данных |
+| 1 | 11 | 170 | 85 | 129 205 / 107 267 | 0.19 | usage.cost, нет данных |
 | 2 | 3 | 624 | — | 0 / 0 | — | нет данных |
 | 3 | 1 | 238 | — | 0 / 0 | — | нет данных |
 | 4 | 6 | 1416 | — | 0 / 0 | — | нет данных |
@@ -17,6 +17,8 @@
 | 6 | 69 | 10003 | 10506 | 11 273 933 / 7 101 153 | 6.87 | usage.cost, смешанно, тарифы × токены |
 | 7 | 20 | 3118 | 5019 | 6 342 214 / 3 904 061 | 4.92 | usage.cost, смешанно |
 | 8 | 13 | 841 | 1429 | 2 155 705 / 1 111 887 | 1.05 | usage.cost |
+| 10 | 3 | 1037 | 1064 | 1 683 621 / 1 901 748 | 2.68 | usage.cost |
+| 11 | 7 | 836 | 845 | 1 334 772 / 1 327 400 | 1.88 | usage.cost |
 
 ## По шагам
 
@@ -25,6 +27,16 @@
 | Прогон | Модель | Ответов | Капсов на ответ | Капсов, тыс. | Основа |
 |---|---|---|---|---|---|
 | `eval-domain` | qwen3.8-27b | 50 | — | — | нет данных |
+| `review/judge-kappa-v1/gemma.jsonl` | qwen3.8-27b | 12 | 100 | 1 | usage.cost |
+| `review/judge-kappa-v1/judge-gemma.jsonl` | qwen3.8-27b | 12 | 600 | 7 | usage.cost |
+| `review/judge-kappa-v1/judge-main-domain.jsonl` | qwen3.8-27b | 12 | 713 | 9 | usage.cost |
+| `review/judge-kappa-v1/judge-main-redmadrobot.jsonl` | qwen3.8-27b | 12 | 751 | 9 | usage.cost |
+| `review/judge-kappa-v1/judge-main-scenarios.jsonl` | qwen3.8-27b | 12 | 670 | 8 | usage.cost |
+| `review/judge-kappa-v1/judge-qwen30b.jsonl` | qwen3.8-27b | 12 | 729 | 9 | usage.cost |
+| `review/judge-kappa-v1/main-domain.jsonl` | qwen3.8-27b | 12 | 3 640 | 44 | usage.cost |
+| `review/judge-kappa-v1/main-redmadrobot.jsonl` | qwen3.8-27b | 12 | 4 860 | 58 | usage.cost |
+| `review/judge-kappa-v1/main-scenarios.jsonl` | qwen3.8-27b | 12 | 2 357 | 28 | usage.cost |
+| `review/judge-kappa-v1/qwen30b.jsonl` | qwen3.8-27b | 12 | 998 | 12 | usage.cost |
 
 ### Итерация 2
 
@@ -177,6 +189,26 @@
 | `iter8-wide-domain/qwen3.8-27b__harness.jsonl` | qwen3.8-27b | 4 | 3 431 | 14 | usage.cost |
 | `iter8-wide-redmadrobot/qwen3.8-27b__harness.jsonl` | qwen3.8-27b | 60 | 4 018 | 241 | usage.cost |
 
+### Итерация 10
+
+| Прогон | Модель | Ответов | Капсов на ответ | Капсов, тыс. | Основа |
+|---|---|---|---|---|---|
+| `iter10-fill/hidden.jsonl` | qwen3.8-27b | 97 | 1 565 | 152 | usage.cost |
+| `iter10-fill/pii-bench.jsonl` | qwen3.8-27b | 184 | 1 569 | 289 | usage.cost |
+| `iter10-fill/redmadrobot.jsonl` | qwen3.8-27b | 756 | 2 961 | 2 239 | usage.cost |
+
+### Итерация 11
+
+| Прогон | Модель | Ответов | Капсов на ответ | Капсов, тыс. | Основа |
+|---|---|---|---|---|---|
+| `dryrun` | судья | 6 | 841 | 5 | usage.cost |
+| `dryrun/answers.jsonl` | qwen3.8-27b | 8 | 1 566 | 13 | usage.cost |
+| `v5-dev/ambiguous-v1.jsonl` | qwen3.8-27b | 23 | 3 171 | 73 | usage.cost |
+| `v5-dev/hidden-v1.jsonl` | qwen3.8-27b | 102 | 1 860 | 190 | usage.cost |
+| `v5-dev/pii-bench.jsonl` | qwen3.8-27b | 196 | 1 764 | 346 | usage.cost |
+| `v5-dev/redmadrobot.jsonl` | qwen3.8-27b | 240 | 2 784 | 668 | usage.cost |
+| `v5-dev/scenarios-v1.jsonl` | qwen3.8-27b | 261 | 2 251 | 588 | usage.cost |
+
 ## Итерация 8: оценка и факт по шагам
 
 | Шаг | Оценка | Факт |
@@ -203,7 +235,8 @@
 | 19.11, итерация 6б | пополнено до ≈ 9 млн |
 | 20.11, старт итерации 7 | ≈ 6.4 млн |
 | 20.11, старт итерации 8 | 9.8 млн после пополнения |
-| 21.11, итерация 10: доразбор демо | списано 2.68 млн (1 037 находок, ≈ 473 ₽) |
+| 29.11, финал: до прогонов | ≈ 6 млн |
+| 29.11, финал: агент на логах v5 (dev) | ≈ 2.15 млн по usage.cost, из них ≈ 0.28 млн — дубли: после перезапуска сессии два процесса разбирали одни находки; дубли из runs/v5-dev/ удалены, поэтому в таблице выше их нет |
 
 Расход по счёту больше суммы по прогонам: deepseek-v4-pro днём списывается по цене провайдера
 (≈ 2.4× тарифа), а генерация сценариев и прерванные запуски ответов не сохраняют.

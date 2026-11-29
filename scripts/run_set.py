@@ -13,9 +13,11 @@
 
 import argparse
 import json
+import os
 import random
 import sys
 from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
 
 from backend.agent.cases import build_cases
@@ -58,6 +60,24 @@ def done_ids(path: Path) -> set[str]:
     return {r["case_id"] for r in rows if r.get("got") != "ошибка"}
 
 
+@contextmanager
+def exclusive(out: Path):
+    """Один прогон на файл ответов: второй процесс на тот же --out не стартует (иначе дубли и двойной
+    расход). Замок остался после падения — удалить <out>.lock, убедившись, что прогона нет."""
+    lock = out.with_name(out.name + ".lock")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        raise SystemExit(f"{lock} уже есть: другой прогон пишет в {out}") from None
+    os.write(fd, str(os.getpid()).encode())
+    os.close(fd)
+    try:
+        yield
+    finally:
+        lock.unlink(missing_ok=True)
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -83,9 +103,9 @@ def main() -> int:
     if args.dry_run or not todo:
         return 0
 
-    args.out.parent.mkdir(parents=True, exist_ok=True)
     explain = make_agent("harness", MODEL)
-    rows = run_agent(todo, args.workers, explain, args.out, args.max_caps / CAPS_PER_USD)
+    with exclusive(args.out):
+        rows = run_agent(todo, args.workers, explain, args.out, args.max_caps / CAPS_PER_USD)
     spent = sum((r.get("telemetry") or {}).get("cost", 0) for r in rows) * CAPS_PER_USD
     errors = sum(r.get("got") == "ошибка" for r in rows)
     print(

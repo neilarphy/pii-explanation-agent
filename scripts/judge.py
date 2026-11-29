@@ -77,7 +77,9 @@ def main() -> int:
         results = list(pool.map(one, rows))
 
     out = args.out or args.answers.with_name("judge.jsonl")
-    out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results), "utf-8")
+    out.write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results), "utf-8", newline="\n"
+    )
 
     ok = [r for r in results if "error" not in r]
     lines = [
@@ -108,7 +110,7 @@ def main() -> int:
         lines += ["", "## Неподтверждённые утверждения (до 10)", ""]
         lines += [f"- `{r['case_id']}`: {'; '.join(r['unsupported_claims'])}" for r in bad]
     report = out.with_name("judge-report.md")
-    report.write_text("\n".join(lines) + "\n", "utf-8")
+    report.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
     print("\n".join(lines))
     return 0
 
