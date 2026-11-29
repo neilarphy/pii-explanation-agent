@@ -1,6 +1,7 @@
 """Точность агента с интервалами, бейзлайн «детектор как есть» и срезы — по сохраненным ответам, без LLM.
 
     uv run python -m scripts.agent_slices            # → docs/reports/metrics/agent.md
+    uv run python -m scripts.agent_slices --set v5   # детектор v5 → docs/reports/metrics/agent-v5.md
 
 Основной агент (qwen3.8-27b, харнесс). Одна точность на набор прячет разброс: здесь же она по типам
 детектора, ожидаемым вердиктам, видам находок, доменам и длине диалога, у каждой доли — 95 % интервал
@@ -9,6 +10,7 @@
 
 import argparse
 import json
+import os
 import re
 import sys
 from collections import defaultdict
@@ -85,7 +87,39 @@ SOURCES = (
     ),
 )
 # Срезы — на находках без отбора по вердикту: там доли вердиктов как в наборе
-SLICED = ("runs/iter10-fill/pii-bench.jsonl", "runs/iter10-fill/redmadrobot.jsonl")
+SLICED = (
+    ("runs/iter10-fill/pii-bench.jsonl", "pii-bench"),
+    ("runs/iter10-fill/redmadrobot.jsonl", "redmadrobot"),
+)
+# Тот же агент (промпт v2) на логах детектора v5: scripts.run_set → runs/v5-dev/
+V5 = "runs/v5-dev"
+SOURCES_V5 = (
+    Source("Свои сценарии", f"{V5}/scenarios-v1.jsonl", "v2", "все находки",
+           "runs/detector-v5/scenarios-v1.jsonl"),
+    Source("Спорные числа", f"{V5}/ambiguous-v1.jsonl", "v2", "все находки",
+           "runs/detector-v5/ambiguous-v1.jsonl"),
+    Source("Трудные ПДн (hidden-v1)", f"{V5}/hidden-v1.jsonl", "v2", "все находки",
+           "runs/detector-v5/hidden-v1.jsonl"),
+    Source("pii-bench", f"{V5}/pii-bench.jsonl", "v2", "до 60 на ожидаемый вердикт",
+           "runs/detector-v5/pii-bench.jsonl"),
+    Source("redmadrobot", f"{V5}/redmadrobot.jsonl", "v2", "до 60 на ожидаемый вердикт",
+           "runs/detector-v5/redmadrobot.jsonl"),
+)  # fmt: skip
+SLICED_V5 = ((f"{V5}/scenarios-v1.jsonl", "Свои сценарии"), (f"{V5}/hidden-v1.jsonl", "hidden-v1"))
+# Финал: замороженный агент один раз на test-v1 (docs/final-protocol.md); путь ответов задает протокол
+FINAL = os.environ.get("FINAL_ANSWERS", "runs/final/test-v1.jsonl")
+FINAL_LOG = os.environ.get("FINAL_LOG", "runs/detector-v5/test-v1.jsonl")
+SOURCES_FINAL = (Source("test-v1", FINAL, "v2", "все находки", FINAL_LOG),)
+SETS = {
+    "v1": (SOURCES, SLICED, OUT, "детектор v1 (`pii-ru-en-v1`)"),
+    "v5": (SOURCES_V5, SLICED_V5, OUT.with_name("agent-v5.md"), "детектор v5 (`pii-ru-en-v5`)"),
+    "final": (
+        SOURCES_FINAL,
+        ((FINAL, "test-v1"),),
+        Path("docs/reports/final/agent.md"),
+        "детектор v5 (`pii-ru-en-v5`), замороженный агент, test-v1",
+    ),
+}
 AGREE = ("true_pii", "no_issue")  # детектор прав
 KIND = {
     "entity": "детектор принял",
@@ -180,11 +214,14 @@ def slice_table(title: str, rows: list[dict], key, order=None) -> tuple[list[str
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--set", choices=sorted(SETS), default="v1", help="версия детектора")
+    parser.add_argument("--out", type=Path)
     args = parser.parse_args()
+    sources, sliced, out, detector = SETS[args.set]
+    args.out = args.out or out
 
     meta: dict[str, dict] = {}  # сессия → длина и домен
-    for log in dict.fromkeys(s.log for s in SOURCES):
+    for log in dict.fromkeys(s.log for s in sources):
         for domain, session, _, _ in load_records(Path(log)):
             meta[session.id] = {
                 "chars": sum(len(m.text) for m in session.messages),
@@ -193,7 +230,7 @@ def main() -> int:
 
     head, filters, mismatch = [], [], []
     answers: dict[str, list[dict]] = {}
-    for s in SOURCES:
+    for s in sources:
         rows = load(s.answers)
         good = [r for r in rows if r["got"] != "ошибка"]
         answers[s.answers] = good
@@ -222,9 +259,8 @@ def main() -> int:
         )
 
     slices, worst = [], []
-    for path in SLICED:
+    for path, name in sliced:
         rows = answers[path]
-        name = rows[0]["domain"] if rows[0]["domain"] == "redmadrobot" else "pii-bench"
         slices += [f"### {name}, промпт v2, {len(rows)} находок", ""]
         tables = [
             ("По типу детектора", lambda r: r.get("type") or "—", None),
@@ -247,14 +283,18 @@ def main() -> int:
             lines, found = slice_table(title, rows, key, order)
             slices += lines
             found_all += [(acc, f"{title.lower()}: {n}", k, total) for acc, n, k, total in found]
-        _, label, k, total = min(found_all)
-        worst.append(f"| {name} | {label} | {share(k, total)} |")
+        if found_all:
+            _, label, k, total = min(found_all)
+            worst.append(f"| {name} | {label} | {share(k, total)} |")
+        else:
+            worst.append(f"| {name} | срезов от {MIN_SLICE} находок нет | — |")
 
     text = [
         "# Метрики агента: интервалы, бейзлайн, срезы",
         "",
-        "Основной агент — qwen3.8-27b с харнессом. Считается по сохраненным ответам, без LLM: "
-        "`uv run python -m scripts.agent_slices`. Как читать — [docs/metrics.md](../../metrics.md).",
+        f"Основной агент — qwen3.8-27b с харнессом, {detector}. Считается по сохраненным ответам, "
+        f"без LLM: `uv run python -m scripts.agent_slices --set {args.set}`. Как читать — "
+        "[docs/metrics.md](../../metrics.md).",
         "",
         "## Точность по наборам",
         "",
@@ -312,7 +352,7 @@ def main() -> int:
         "",
         "## Срезы",
         "",
-        "Только находки без отбора по вердикту (доразбор, промпт v2). «Детектор прав» — доля находок "
+        "Только находки без отбора по вердикту (промпт v2). «Детектор прав» — доля находок "
         "среза, где детектор не ошибся: срез, где детектор часто ошибается, труднее и для агента.",
         "",
         *slices,

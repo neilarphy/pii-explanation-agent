@@ -182,3 +182,32 @@ def test_v1_logs_are_unchanged_by_families():
         assert type_family(t) == t
     case = SimpleNamespace(kind="entity", turn=0, start=0, end=4)
     assert expected(case, (GoldSpan(0, 0, 4, "NAME", "Анна", "pii"),)) == ("true_pii", "pii")
+
+
+def test_real_v5_log_runs_through_cases_expected_and_metrics():
+    """Настоящий лог детектора v5 (pii-ru-en-v5) на своем сценарии «ИП и организация»."""
+    import json
+    from pathlib import Path
+
+    from backend.schemas import DetectionLog
+    from evaluation.pii_bench import gold_from_json
+
+    raw = json.loads(
+        (Path(__file__).parent / "fixtures" / "v5-sc-ip_vs_company-3.json").read_text("utf-8")
+    )
+    session = Session.model_validate(raw["session"])
+    log = DetectionLog.model_validate(raw["log"])
+    gold = gold_from_json(raw["gold"])
+    assert log.profile == "pii-ru-en-v5"
+    assert {"context_mismatch", "superseded_by_specific_rule"} <= {c.reason for c in log.candidates}
+    cases = build_cases(log, session)
+    verdicts = {c.id: expected(c, gold) for c in cases}
+    inn = [c for c in cases if c.kind == "entity" and c.type == "INN"]
+    assert inn
+    # ИНН предпринимателя — ПДн, ИНН организации — нет: эталон сценария различает их по категории
+    assert {c.text: verdicts[c.id][0] for c in inn} == {
+        "370046642050": "true_pii",
+        "1354903523": "false_positive",
+    }
+    legacy = score_detector([(log, gold)])
+    assert "INN" not in legacy.by_type  # предсказания INN считаются как NATIONAL_ID
