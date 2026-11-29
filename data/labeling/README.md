@@ -5,6 +5,8 @@
 - `test-v1/` — пример формата замороженного тестового набора ([задача](../../docs/tasks/taisia-2-test-set.md)).
 - `operator-study-v1/` — опыт с операторами ([задача](../../docs/tasks/team-4-operator-study.md)).
   `study.html` — участникам; `key.json` — эталон, участникам не отправлять.
+- `disagreement-v1/` — ошибки агента на redmadrobot: прав агент или разметка набора ([задача](../../docs/tasks/mikhail-5-disagreement.md)).
+  `sheet.csv` — заполнить и сохранить как `sheet-<имя>.csv`; `key.json` добавим после сдачи разметки.
 
 Собрано скриптами `scripts/review.py`, `scripts/testset.py`, `scripts/study.py` из сохраненных ответов
 агента (команды — в docstring скриптов).
