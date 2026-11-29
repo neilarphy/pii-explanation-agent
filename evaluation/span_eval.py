@@ -44,7 +44,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
-from backend.schemas import DetectionLog, Session
+from backend.schemas import DetectionLog, Session, type_family
 from evaluation.pii_bench import GoldSpan
 
 SCHEMES = ("strict", "exact", "partial", "type")
@@ -287,7 +287,8 @@ def gold_spans(gold: tuple[GoldSpan, ...], view: View) -> list[Span]:
 
 
 def pred_spans(log: DetectionLog, view: View, annotated: set[str]) -> list[Span]:
-    spans = [Span(e.turn, e.start, e.end, e.type) for e in log.entities]
+    # INN и SNILS детектора v5 сравниваем с NATIONAL_ID эталона: эталоны их не различают
+    spans = [Span(e.turn, e.start, e.end, type_family(e.type)) for e in log.entities]
     if view.profile_only:
         spans = [s for s in spans if s.label in annotated]
     if view.coarse:

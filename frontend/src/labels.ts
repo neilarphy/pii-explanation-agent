@@ -76,6 +76,8 @@ export const REASON: Record<string, string> = {
   invalid_boundary: "неверные границы",
   invalid_format: "неверный формат",
   checksum_failed: "не сошлась контрольная сумма",
+  context_mismatch: "контекст не подходит к правилу",
+  superseded_by_specific_rule: "значение забрало более точное правило",
 };
 
 export const CAPS_PER_USD = 700_000;

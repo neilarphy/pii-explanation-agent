@@ -8,14 +8,15 @@
   (`backend/agent/reader.py`, вопрос: не пропуск ли).
 
 Пересекающиеся сущности одного типа («Анна», «Анна Иванова», «Иванова») склеиваются
-в одну находку: агент разбирает имя один раз, а не три.
+в одну находку: агент разбирает имя один раз, а не три. Тип сравнивается по семейству
+(`type_family`): ИНН от правила и NATIONAL_ID от модели на одном значении — одна находка.
 """
 
 from dataclasses import dataclass
 from typing import Literal
 
 from backend.agent.checks import scan, scan_wide
-from backend.schemas import Candidate, DetectionLog, Entity, Session
+from backend.schemas import Candidate, DetectionLog, Entity, Session, type_family
 
 
 @dataclass(frozen=True)
@@ -46,7 +47,8 @@ def _clusters(items: list, same) -> list[list]:
 
 
 def _entity_case(group: list[Entity], by_id: dict[str, Candidate]) -> Case:
-    main = max(group, key=lambda e: (e.end - e.start, -e.start))
+    # самая длинная; при равных границах — более точный тип (INN, а не NATIONAL_ID)
+    main = max(group, key=lambda e: (e.end - e.start, -e.start, e.type != type_family(e.type)))
     candidate_ids = dict.fromkeys(cid for e in group for cid in e.candidate_ids)
     return Case(
         id=main.id,
@@ -84,7 +86,9 @@ def build_cases(log: DetectionLog, session: Session | None = None, wide: bool = 
     находке из 155, на диалогах лишних нет; wide=False — поиск как до итерации 8 (для сравнения).
     """
     by_id = {c.id: c for c in log.candidates}
-    entity_groups = _clusters(list(log.entities), lambda a, b: a.type == b.type)
+    entity_groups = _clusters(
+        list(log.entities), lambda a, b: type_family(a.type) == type_family(b.type)
+    )
     cases = [_entity_case(g, by_id) for g in entity_groups]
 
     rejected = [

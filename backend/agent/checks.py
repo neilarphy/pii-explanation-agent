@@ -7,7 +7,7 @@ LLM им не доверяем на слово: что число — ИНН и�
 import re
 from dataclasses import dataclass
 
-from backend.schemas import Category, Citation, Session
+from backend.schemas import Category, Citation, Session, type_family
 
 _EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 _PHONE_EXTENSION = re.compile(r"(доб\.?|ext\.?|extension)", re.IGNORECASE)
@@ -346,7 +346,18 @@ def join_across_turns(
     return None
 
 
-_NUMERIC_TYPES = {"PAYMENT_CARD", "PHONE", "BANK_ACCOUNT", "NATIONAL_ID", "PASSPORT"}
+_NUMERIC_TYPES = {
+    "PAYMENT_CARD",
+    "PHONE",
+    "BANK_ACCOUNT",
+    "NATIONAL_ID",
+    "PASSPORT",
+    # документы из профиля v5: v1 их сущностями не выдавал
+    "DRIVER_LICENSE",
+    "BIRTH_CERTIFICATE",
+    "MILITARY_ID",
+    "OMS",
+}
 _ANY_DIGIT_WORD = re.compile(rf"(?i)(?<!\w){_DIGIT_WORD}(?!\w)")
 _SERIES = re.compile(r"(?<!\w)[A-ZА-ЯЁ]{1,4}(?!\w)")  # «II-МЮ» — серия документа, а не слово
 
@@ -357,7 +368,7 @@ def names_a_type(pii_type: str, text: str) -> bool:
     «номер телефона», «карту», «паспорт»: детектор принял слово за сам номер.
     """
     return (
-        pii_type in _NUMERIC_TYPES
+        type_family(pii_type) in _NUMERIC_TYPES
         and not any(ch.isdigit() for ch in text)
         and not _ANY_DIGIT_WORD.search(text)
         and not _SERIES.search(text)
@@ -366,6 +377,7 @@ def names_a_type(pii_type: str, text: str) -> bool:
 
 def format_check(pii_type: str, text: str) -> bool | None:
     """True/False — формат подходит/не подходит; None — для этого типа проверки нет."""
+    pii_type = type_family(pii_type)
     if pii_type == "EMAIL":
         return bool(_EMAIL.match(text.strip()))
     if pii_type == "PHONE":

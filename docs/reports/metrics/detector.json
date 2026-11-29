@@ -124,5 +124,89 @@
       "char_precision": 0.6435,
       "gold": 3720
     }
+  },
+  "свои сценарии": {
+    "профиль": {
+      "strict": 0.3541,
+      "exact": 0.3732,
+      "partial": 0.4067,
+      "type": 0.3923,
+      "type_f2": 0.4628,
+      "char_recall": 0.4046,
+      "char_precision": 0.3707,
+      "gold": 78
+    },
+    "профиль, части склеены": {
+      "strict": 0.3558,
+      "exact": 0.375,
+      "partial": 0.4087,
+      "type": 0.3942,
+      "type_f2": 0.4638,
+      "char_recall": 0.4046,
+      "char_precision": 0.3707,
+      "gold": 78
+    },
+    "все ПДн": {
+      "strict": 0.3122,
+      "exact": 0.4219,
+      "partial": 0.4684,
+      "type": 0.346,
+      "type_f2": 0.3861,
+      "char_recall": 0.4836,
+      "char_precision": 0.512,
+      "gold": 98
+    },
+    "все ПДн, грубые классы, части склеены": {
+      "strict": 0.4103,
+      "exact": 0.4274,
+      "partial": 0.4744,
+      "type": 0.4786,
+      "type_f2": 0.5303,
+      "char_recall": 0.4836,
+      "char_precision": 0.512,
+      "gold": 98
+    }
+  },
+  "hidden-v1": {
+    "профиль": {
+      "strict": 0.6027,
+      "exact": 0.6301,
+      "partial": 0.6575,
+      "type": 0.6575,
+      "type_f2": 0.6742,
+      "char_recall": 0.814,
+      "char_precision": 0.7241,
+      "gold": 35
+    },
+    "профиль, части склеены": {
+      "strict": 0.6027,
+      "exact": 0.6301,
+      "partial": 0.6575,
+      "type": 0.6575,
+      "type_f2": 0.6742,
+      "char_recall": 0.814,
+      "char_precision": 0.7241,
+      "gold": 35
+    },
+    "все ПДн": {
+      "strict": 0.4889,
+      "exact": 0.5556,
+      "partial": 0.5889,
+      "type": 0.5333,
+      "type_f2": 0.6154,
+      "char_recall": 0.8863,
+      "char_precision": 0.5893,
+      "gold": 35
+    },
+    "все ПДн, грубые классы, части склеены": {
+      "strict": 0.5169,
+      "exact": 0.5618,
+      "partial": 0.5955,
+      "type": 0.5618,
+      "type_f2": 0.6443,
+      "char_recall": 0.8863,
+      "char_precision": 0.5893,
+      "gold": 35
+    }
   }
 }

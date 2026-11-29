@@ -1,8 +1,10 @@
 """Метрики детектора во всех схемах и видах разметки — по сохраненным логам, без LLM и без GPU.
 
     uv run python -m scripts.detector_metrics            # → docs/reports/metrics/detector.md
+    uv run python -m scripts.detector_metrics --logs runs/detector-v5         --out docs/reports/metrics/detector-v5.md        # детектор v5
 
-Логи — runs/detector/*.jsonl (scripts/run_detector.py, в git их нет: там тексты датасетов). Как
+Логи — <logs>/*.jsonl (scripts/run_detector.py, в git их нет: там тексты датасетов). Свои наборы
+(сценарии, hidden, test-v1) входят в отчет, если их лог есть в папке. Как
 читать цифры — docs/metrics.md, как они считаются — evaluation/span_eval.py.
 """
 
@@ -12,15 +14,22 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from backend.schemas import type_family
 from evaluation.metrics import score_detector
 from evaluation.span_eval import NOT_PII, SCHEMES, VIEWS, Report, annotated_types, evaluate
 from evaluation.stats import cluster_bootstrap, interval
 from scripts.evaluate import load_records
 
-DATASETS = {
-    "pii-bench, domain": Path("runs/detector/pii-bench.jsonl"),
-    "pii-bench, entity": Path("runs/detector/pii-bench-entity.jsonl"),
-    "redmadrobot": Path("runs/detector/redmadrobot.jsonl"),
+LOGS = Path("runs/detector")
+DATASETS = {  # название → файл лога в папке; эти три обязательны
+    "pii-bench, domain": "pii-bench.jsonl",
+    "pii-bench, entity": "pii-bench-entity.jsonl",
+    "redmadrobot": "redmadrobot.jsonl",
+}
+OPTIONAL = {
+    "свои сценарии": "scenarios-v1.jsonl",
+    "hidden-v1": "hidden-v1.jsonl",
+    "test-v1": "test-v1.jsonl",
 }
 OUT = Path("docs/reports/metrics/detector.md")
 
@@ -99,12 +108,16 @@ def legacy(name: str, records) -> str:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--logs", type=Path, default=LOGS, help="папка с логами детектора")
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
 
     loaded = {}
-    for name, path in DATASETS.items():
+    for name, file in {**DATASETS, **OPTIONAL}.items():
+        path = args.logs / file
         if not path.exists():
+            if name in OPTIONAL:
+                continue
             print(f"нет {path}: логи детектора делает scripts/run_detector.py")
             return 1
         loaded[name] = [(s, log, gold) for _, s, log, gold in load_records(path)]
@@ -140,7 +153,10 @@ def main() -> int:
             + " |"
         )
         preds_out = Counter(
-            e.type for _, log, _ in records for e in log.entities if e.type not in annotated
+            type_family(e.type)
+            for _, log, _ in records
+            for e in log.entities
+            if type_family(e.type) not in annotated
         )
         unchecked.append(
             f"| {name} | "

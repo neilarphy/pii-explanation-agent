@@ -15,6 +15,7 @@ from backend.schemas.detection import (
     Entity,
     ModelConfig,
     RuleConfig,
+    type_family,
 )
 from backend.schemas.session import Message, Session
 
@@ -33,4 +34,5 @@ __all__ = [
     "Summary",
     "SummaryIssue",
     "Verdict",
+    "type_family",
 ]
