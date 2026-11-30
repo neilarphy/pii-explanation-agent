@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Разметка для каппы</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#12181d);--card:light-dark(#fff,#1b232a);--ink:light-dark(#15202b,#e4eaef);--muted:light-dark(#5a6772,#9aa8b3);--line:light-dark(#d8dfe5,#2c3842);--accent:#c8441f;--blue:light-dark(#2f6f9f,#6fb0e0);--ok:light-dark(#1d7a46,#4cc07f);--bad:light-dark(#c4122f,#ff6b81);--mark:light-dark(#ffe08a,#6b5310)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,sans-serif}
+header{display:flex;gap:16px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:2}
+header b{font-size:17px}
+.bar{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.muted{color:var(--muted)}
+main{display:grid;grid-template-columns:88px minmax(0,1fr) 400px;gap:16px;padding:16px 20px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-content:start;position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto}
+nav button{font:12px system-ui;padding:4px 0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:4px;cursor:pointer}
+nav button.done{background:color-mix(in srgb,var(--ok) 22%,var(--card))}
+nav button.skip{background:color-mix(in srgb,var(--muted) 30%,var(--card))}
+nav button.cur{outline:2px solid var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600}
+.turn{padding:6px 10px;border-left:3px solid var(--line);margin-bottom:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.turn.in{border-color:var(--blue)}
+.turn small{display:block;color:var(--muted);font-size:12px}
+mark{background:var(--mark);color:inherit;padding:0 2px;border-radius:2px}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 Consolas,monospace}
+.pill{display:inline-block;padding:2px 10px;border-radius:12px;background:var(--ink);color:var(--card);font-weight:600;font-size:13px;margin-right:6px}
+.big{font-size:16px}
+aside{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 80px);overflow:auto}
+.q{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px;background:var(--card)}
+.q.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.q p{margin:2px 0 8px;font-size:13px;color:var(--muted)}
+.q .name{font-weight:600}
+.btns{display:flex;gap:6px}
+.btns button{flex:1;padding:7px 0;font:600 14px system-ui;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+.btns button.on1{background:var(--ok);color:#fff;border-color:var(--ok)}
+.btns button.on0{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btns button.onna{background:var(--muted);color:#fff}
+textarea{width:100%;min-height:70px;font:14px system-ui;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:8px;margin-top:8px}
+.row button{flex:1;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer;font:14px system-ui}
+.keys{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
+kbd{border:1px solid var(--line);border-radius:3px;padding:0 4px;font:12px Consolas,monospace}
+.saved{font-size:12px;color:var(--ok)}
+details{font-size:13px;color:var(--muted)}
+@media(max-width:1100px){main{grid-template-columns:1fr}nav{position:static;grid-template-columns:repeat(10,1fr);max-height:none}aside{position:static;max-height:none}}
+</style>
+</head>
+<body>
+<header><b id="title">Строка</b><span id="count" class="muted"></span><div class="bar"><i id="prog"></i></div><span id="saved" class="saved"></span></header>
+<main>
+<nav id="nav"></nav>
+<section>
+<div class="card"><h3>Диалог</h3><div id="dialog"></div></div>
+<div class="card"><h3>Находка и данные детектора</h3><pre id="finding"></pre></div>
+<div class="card"><h3>Ответ агента</h3>
+<div style="margin-bottom:8px"><span class="pill" id="verdict"></span><span class="muted">категория:</span> <b id="category"></b></div>
+<div class="big" id="explanation"></div>
+<h3 style="margin-top:12px">Цитаты</h3><pre id="citations"></pre>
+<h3 style="margin-top:12px">Рекомендация</h3><pre id="rec"></pre>
+</div>
+</section>
+<aside>
+<div id="qs"></div>
+<div class="q"><div class="name">comment</div><p>Коротко, что не так, для каждого 0. Сомневаешься — «сомневаюсь: …».</p><textarea id="comment"></textarea><p id="warn" style="color:var(--bad);margin:6px 0 0" hidden>Есть 0: напиши, что не так.</p></div>
+<div class="row"><button id="prev">← Назад</button><button id="skip">Не могу оценить</button><button id="next">Дальше →</button></div>
+<div class="keys"><kbd>1</kbd> да <kbd>0</kbd> нет <kbd>N</kbd> n/a, вопрос переключается сам · <kbd>↑</kbd><kbd>↓</kbd> вопрос · <kbd>→</kbd><kbd>Enter</kbd> дальше · <kbd>←</kbd> назад · <kbd>C</kbd> комментарий · <kbd>Esc</kbd> выйти из поля</div>
+<details style="margin-top:12px"><summary>Политика кратко</summary>
+<p><b>pii</b> — указывает на конкретного человека: ФИО и имя в обращении, телефон, личная почта, адрес, паспорт, ИНН физлица (12 цифр), СНИЛС, ОГРНИП, права, свидетельство о рождении, военный билет, ОМС, номер карты.</p>
+<p><b>sensitive</b> — не ПДн, но маскируем: CVC, коды из СМС, пароли, токены.</p>
+<p><b>none</b> — реквизиты организаций (ИНН из 10 цифр, КПП, ОГРН), номера заказов и договоров, служебные контакты (горячая линия, support@), тестовые карты, слова без значения.</p>
+<p>Полностью — docs/pii-policy.md, раздел 3. Старые строки после чтения следующих не исправляй, кроме опечаток.</p>
+</details>
+</aside>
+</main>
+<script>
+{
+const Q = [
+ ['verdict_ok','Согласен с вердиктом и категорией по политике? Решай сам, а не по тому, как уверенно звучит агент.'],
+ ['faithful','Каждое утверждение объяснения подтверждается диалогом, данными детектора или проверками кодом? 0, если хоть один факт выдуман. Неверный вывод при верных фактах — это verdict_ok = 0.'],
+ ['citations_ok','Первая цитата — сама находка, остальные — место, на которое опирается вывод? 0, если цитаты нет в диалоге или она не про то.'],
+ ['recommendation_ok','Правка адресована тому, кто ошибся (правило или модель), исправляет эту ошибку и не ломает другие случаи? n/a, если рекомендации нет.']
+];
+const SKIP = 'не могу оценить';
+let rows = [], cur = 0, active = 0, timer = null;
+const $ = id => document.getElementById(id);
+
+const SC = ['verdict_ok','faithful','citations_ok','recommendation_ok'];
+const needComment = r => SC.some(k => r[k].trim() === '0') && !r.comment.trim();
+const isDone = r => r.comment.trim() === SKIP || (SC.every(k => r[k].trim() !== '') && !needComment(r));
+const firstOpen = () => { const i = rows.findIndex(r => !isDone(r)); return i < 0 ? rows.length - 1 : i; };
+
+async function save(r, keys) {
+  const values = {}; keys.forEach(k => values[k] = r[k]);
+  await fetch('/api/save', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({item: r.item, values})});
+  $('saved').textContent = 'сохранено ' + new Date().toLocaleTimeString();
+  drawNav(); drawHead();
+}
+
+function drawHead() {
+  const done = rows.filter(isDone).length;
+  $('title').textContent = 'Строка ' + rows[cur].item;
+  $('count').textContent = (cur + 1) + ' из ' + rows.length + ', готово ' + done;
+  $('prog').style.width = (done / rows.length * 100) + '%';
+}
+
+function drawNav() {
+  $('nav').replaceChildren(...rows.map((r, i) => {
+    const b = document.createElement('button');
+    b.textContent = r.item;
+    b.className = (r.comment.trim() === SKIP ? 'skip' : isDone(r) ? 'done' : '') + (i === cur ? ' cur' : '');
+    b.onclick = () => go(i);
+    return b;
+  }));
+}
+
+function highlight(el, text, needle) {
+  if (!needle || !text.includes(needle)) { el.append(text); return; }
+  const parts = text.split(needle);
+  parts.forEach((p, i) => { el.append(p); if (i < parts.length - 1) { const m = document.createElement('mark'); m.textContent = needle; el.append(m); } });
+}
+
+function drawDialog(r) {
+  const f = /реплика (\d+), фрагмент «([\s\S]+?)»/.exec(r['находка и данные детектора']);
+  const box = $('dialog'); box.replaceChildren();
+  const lines = r['диалог'].split(/\n(?=\[\d+\] )/);
+  lines.forEach(line => {
+    const m = /^\[(\d+)\] (пользователь|бот): ([\s\S]*)$/.exec(line);
+    const d = document.createElement('div');
+    d.className = 'turn' + (m && m[2] === 'пользователь' ? ' in' : '');
+    const s = document.createElement('small');
+    s.textContent = m ? 'реплика ' + m[1] + ', ' + m[2] : '';
+    d.append(s);
+    const text = m ? m[3] : line;
+    if (m && f && m[1] === f[1]) highlight(d, text, f[2]); else d.append(text);
+    box.append(d);
+  });
+}
+
+function drawQs() {
+  const r = rows[cur];
+  $('qs').replaceChildren(...Q.map(([k, help], qi) => {
+    const box = document.createElement('div');
+    box.className = 'q' + (qi === active ? ' active' : '');
+    const n = document.createElement('div'); n.className = 'name'; n.textContent = k;
+    const p = document.createElement('p'); p.textContent = help;
+    const btns = document.createElement('div'); btns.className = 'btns';
+    const noRec = k === 'recommendation_ok' && !r['рекомендация'].trim();
+    const opts = noRec ? [['n/a','n/a: рекомендации нет']] : [['1','да'],['0','нет']];
+    opts.forEach(([v, label]) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      if (r[k].trim() === v) b.className = v === '1' ? 'on1' : v === '0' ? 'on0' : 'onna';
+      b.onclick = () => { active = qi; setScore(v); };
+      btns.append(b);
+    });
+    box.append(n, p, btns);
+    box.onclick = () => { active = qi; drawQs(); };
+    return box;
+  }));
+}
+
+function draw() {
+  const r = rows[cur];
+  drawDialog(r);
+  $('finding').textContent = r['находка и данные детектора'];
+  $('verdict').textContent = r['вердикт'];
+  $('category').textContent = r['категория'];
+  $('explanation').textContent = r['объяснение'];
+  $('citations').textContent = r['цитаты'] || '—';
+  $('rec').textContent = r['рекомендация'] || '— нет рекомендации';
+  if (!r['рекомендация'].trim() && r.recommendation_ok.trim() === '' && r.comment.trim() !== SKIP) { r.recommendation_ok = 'n/a'; save(r, ['recommendation_ok']); }
+  $('comment').value = r.comment;
+  drawQs(); drawNav(); drawHead(); drawWarn();
+  window.scrollTo(0, 0);
+}
+
+function drawWarn() {
+  $('comment').style.borderColor = needComment(rows[cur]) ? 'var(--bad)' : '';
+  $('warn').hidden = !needComment(rows[cur]);
+}
+
+function setScore(v) {
+  const r = rows[cur], k = Q[active][0];
+  const noRec = !r['рекомендация'].trim();
+  if (k === 'recommendation_ok' ? (v === 'n/a') !== noRec : v === 'n/a') return;
+  if (r.comment.trim() === SKIP) { r.comment = ''; $('comment').value = ''; }
+  r[k] = v;
+  save(r, [k, 'comment']);
+  const next = Q.findIndex(([q]) => r[q].trim() === '');
+  if (next >= 0) active = next;
+  drawQs(); drawWarn();
+}
+
+function go(i) {
+  cur = Math.max(0, Math.min(rows.length - 1, i));
+  const r = rows[cur];
+  const open = Q.findIndex(([q]) => r[q].trim() === '');
+  active = open < 0 ? 0 : open;
+  draw();
+}
+
+$('comment').addEventListener('input', e => {
+  rows[cur].comment = e.target.value;
+  drawWarn();
+  clearTimeout(timer); timer = setTimeout(() => save(rows[cur], ['comment']), 400);
+});
+$('prev').onclick = () => go(cur - 1);
+$('next').onclick = () => go(cur + 1);
+$('skip').onclick = () => {
+  const r = rows[cur];
+  Q.forEach(([k]) => r[k] = '');
+  r.comment = SKIP; $('comment').value = SKIP;
+  save(r, [...Q.map(([k]) => k), 'comment']); drawQs(); drawWarn();
+};
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA') { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === '1') setScore('1');
+  else if (k === '0') setScore('0');
+  else if (k === 'n' || k === 'т') setScore('n/a');
+  else if (k === 'arrowdown') { active = Math.min(Q.length - 1, active + 1); drawQs(); }
+  else if (k === 'arrowup') { active = Math.max(0, active - 1); drawQs(); }
+  else if (k === 'arrowright' || k === 'enter') go(cur + 1);
+  else if (k === 'arrowleft') go(cur - 1);
+  else if (k === 'c' || k === 'с') { $('comment').focus(); }
+  else return;
+  e.preventDefault();
+});
+
+fetch('/api/rows').then(r => r.json()).then(d => { rows = d.rows; go(firstOpen()); });
+}
+</script>
+</body>
+</html>
