@@ -6,7 +6,10 @@ from pathlib import Path
 from tkinter import messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from validate_judge_kappa_sheet import ANNOTATION_COLUMNS, SHEET_DIR, read_sheet, validate
+if __package__:
+    from .validate_judge_kappa_sheet import ANNOTATION_COLUMNS, SHEET_DIR, read_sheet, validate
+else:
+    from validate_judge_kappa_sheet import ANNOTATION_COLUMNS, SHEET_DIR, read_sheet, validate
 
 SCORES = ANNOTATION_COLUMNS[:-1]
 UNASSESSABLE = "не могу оценить"
