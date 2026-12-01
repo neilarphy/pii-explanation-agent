@@ -80,6 +80,12 @@ export const REASON: Record<string, string> = {
   superseded_by_specific_rule: "значение забрало более точное правило",
 };
 
+/**
+ * Ниже этой уверенности ответ помечается «проверьте»: на dev v5 сюда попадает 7 % ответов и около
+ * половины ошибок агента. Тот же порог — evaluation/calibration.py:LOW, расчет — docs/reports/metrics.
+ */
+export const LOW_CONFIDENCE = 0.9;
+
 export const CAPS_PER_USD = 700_000;
 
 /** Цена 1 млн капсов в рублях: пакет bothub Deluxe, 8.5 млн капсов за 1 500 ₽ (по нему и покупали). */

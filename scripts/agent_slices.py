@@ -20,6 +20,7 @@ from pathlib import Path
 from backend.agent.cases import build_cases
 from evaluation.agent_metrics import as_filter, macro_f1, misses, per_class, policy_mismatch
 from evaluation.baselines import mask_all, rules
+from evaluation.calibration import LOW, by_level, calibrate
 from evaluation.coverage import place_only
 from evaluation.stats import cluster_bootstrap, interval, wilson
 from scripts.evaluate import load_records
@@ -187,6 +188,26 @@ def accuracy_by_session(rows: list[dict]) -> tuple[float, float]:
     return cluster_bootstrap(list(groups.values()), stat)
 
 
+def confidences(rows: list[dict]) -> list[tuple[float, bool]]:
+    """(уверенность, верен ли ответ) для ответов, где агент указал уверенность."""
+    return [
+        (r["answer"]["confidence"], ok(r))
+        for r in rows
+        if isinstance(r.get("answer"), dict) and r["answer"].get("confidence") is not None
+    ]
+
+
+def calibration_row(name: str, pairs: list[tuple[float, bool]]) -> str:
+    c = calibrate(pairs)
+    if not c.n:
+        return f"| {name} | 0 | — | — | — | — | — | — | — |"
+    auroc = "—" if c.auroc is None else f"{c.auroc:.2f}"
+    return (
+        f"| {name} | {c.n} | {100 * c.accuracy:.1f} % | {c.mean_confidence:.2f} | {c.ece:.3f} "
+        f"| {c.brier:.3f} | {auroc} | {c.wrong_confident} из {c.wrong} | {c.low} / {c.low_wrong} |"
+    )
+
+
 def slice_table(title: str, rows: list[dict], key, order=None) -> tuple[list[str], list]:
     groups = defaultdict(list)
     for r in rows:
@@ -233,7 +254,8 @@ def main() -> int:
             for case in build_cases(detection, session):
                 baseline[case.id] = {"mask_all": mask_all(case), "rules": rules(case, session)}
 
-    head, filters, mismatch, base, base_filters = [], [], [], [], []
+    head, filters, mismatch, base, base_filters, calib = [], [], [], [], [], []
+    confident: list[tuple[float, bool]] = []
     answers: dict[str, list[dict]] = {}
     for s in sources:
         rows = load(s.answers)
@@ -275,6 +297,9 @@ def main() -> int:
             f"| {share(rf.true_lost, rf.true_found)} | {share(rm.found, rm.missed)} "
             f"| {share(rm.false_alarms, rm.clean)} |"
         )
+        pairs = confidences(good)
+        confident += pairs
+        calib.append(calibration_row(f"{s.dataset}, {s.prompt}", pairs))
         flt, ms = as_filter(good), misses(good)
         filters.append(
             f"| {s.dataset}, {s.prompt} | {share(flt.false_removed, flt.false_found)} "
@@ -370,6 +395,28 @@ def main() -> int:
         "- *Потерял настоящих* — из принятых детектором настоящих ПДн агент сказал «ложное» (самая дорогая ошибка);",
         "- *Нашел пропусков* — из отклоненных детектором или найденных кодом настоящих ПДн агент сказал «пропуск»;",
         "- *Ложных тревог* — из таких же фрагментов без ПДн агент сказал «пропуск».",
+        "",
+        "## Калибровка уверенности",
+        "",
+        "Агент пишет в ответе уверенность от 0 до 1 (`evaluation/calibration.py`). *ECE* — средний "
+        "разрыв между уверенностью и точностью по 10 корзинам (0 — идеально), *Brier* — средний квадрат "
+        "ошибки уверенности, *AUROC* — насколько уверенность отличает верные ответы от неверных "
+        "(1 — всегда, 0,5 — как монетка). ECE мал и тогда, когда агент почти всегда прав и почти всегда "
+        "пишет 0,95+, поэтому рядом — сколько ошибок он делает уверенно и что ловит порог "
+        f"{LOW:.1f}, ниже которого интерфейс помечает ответ «низкая уверенность, проверьте». Ответы без "
+        "уверенности (находка закрыта кодом без LLM) не считаются.",
+        "",
+        "| Набор | Ответов | Точность | Средняя уверенность | ECE | Brier | AUROC "
+        f"| Неверных уверенно (≥ {LOW:.1f}) | Ниже {LOW:.1f}: ответов / из них неверных |",
+        "|---|---|---|---|---|---|---|---|---|",
+        *calib,
+        calibration_row("**Все наборы**", confident),
+        "",
+        "Точность по уровням уверенности, все наборы:",
+        "",
+        "| Уверенность | Ответов | Верно |",
+        "|---|---|---|",
+        *(f"| {label} | {n} | {share(k, n)} |" for label, n, k in by_level(confident)),
         "",
         "## Сколько ошибок может быть расхождением разметки",
         "",
