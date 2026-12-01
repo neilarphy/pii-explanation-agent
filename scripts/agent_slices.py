@@ -123,6 +123,9 @@ SETS = {
         "детектор v5 (`pii-ru-en-v5`), замороженный агент, test-v1",
     ),
 }
+# Дозапуск агента на всех находках диалогов без ПДн (раздел «Диалоги без ПДн»), в точность наборов не входит:
+# scripts.run_set --logs runs/detector-v5/pii-bench-clean.jsonl --out runs/v5-dev/pii-bench-clean.jsonl
+CLEAN_EXTRA = {"v5": (f"{V5}/pii-bench-clean.jsonl",)}
 AGREE = ("true_pii", "no_issue")  # детектор прав
 KIND = {
     "entity": "детектор принял",
@@ -478,7 +481,7 @@ def main() -> int:
         "| Лог детектора | Диалогов без ПДн | Детектор сработал | Находок | Разобрал агент "
         "| Диалогов разобрано целиком | Из них агент снял все |",
         "|---|---|---|---|---|---|---|",
-        *clean_rows(clean, answers),
+        *clean_rows(clean, {**answers, **{p: load(p) for p in CLEAN_EXTRA.get(args.set, ())}}),
         "",
         "## Калибровка уверенности",
         "",
