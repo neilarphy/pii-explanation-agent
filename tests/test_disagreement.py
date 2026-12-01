@@ -45,3 +45,24 @@ def test_side():
     assert d.side(False, error) == "агент"
     assert d.side(True, error) == "эталон"
     assert d.side(True, {"expected": "false_positive", "got": "uncertain"}) == "оба"
+
+
+def test_corrected_takes_agent_side_only_where_human_agrees():
+    from scripts.disagreement import corrected, filter_table
+
+    key = {
+        "d1": {"case_id": "a", "role": "error", "expected": "true_pii", "got": "false_positive"},
+        "d2": {"case_id": "b", "role": "error", "expected": "true_pii", "got": "false_positive"},
+        "d3": {"case_id": "c", "role": "control", "expected": "true_pii", "got": "true_pii"},
+    }
+    sheet = {"d1": "none", "d2": "pii", "d3": "pii"}  # d1 — человек за агента, d2 — за эталон
+    rows = [
+        {"case_id": "a", "kind": "entity", "expected": "true_pii", "got": "false_positive"},
+        {"case_id": "b", "kind": "entity", "expected": "true_pii", "got": "false_positive"},
+        {"case_id": "c", "kind": "entity", "expected": "true_pii", "got": "true_pii"},
+    ]
+    fixed = corrected(key, sheet, rows)
+    assert [r["expected"] for r in fixed] == ["false_positive", "true_pii", "true_pii"]
+    table = filter_table(key, sheet, rows)
+    assert table[4].startswith("| набора | 2/3 ")
+    assert table[5].startswith("| с поправкой человека | 1/2 ")

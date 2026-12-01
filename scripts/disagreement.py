@@ -19,6 +19,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from backend.agent.cases import build_cases
+from evaluation.agent_metrics import as_filter
 from evaluation.stats import interval, wilson
 from scripts.agent_slices import disagreement, load, ok
 from scripts.evaluate import load_records
@@ -184,6 +185,32 @@ def report(key: dict, sheet: dict[str, str], total: int, correct: int, name: str
     return [*lines, ""]
 
 
+def corrected(key: dict, sheet: dict[str, str], rows: list[dict]) -> list[dict]:
+    """Ответы, где у ошибок, в которых человек на стороне агента, эталон заменен вердиктом агента."""
+    fixed = {
+        v["case_id"]
+        for i, v in key.items()
+        if v["role"] == "error" and i in sheet and side(sheet[i] != "none", v) == "агент"
+    }
+    return [{**r, "expected": r["got"]} if r["case_id"] in fixed else r for r in rows]
+
+
+def filter_table(key: dict, sheet: dict[str, str], rows: list[dict]) -> list[str]:
+    """Агент как фильтр после детектора: по эталону набора и с поправкой человека."""
+    lines = [
+        "Агент как фильтр (все ответы набора; поправка — тоже верхняя оценка):",
+        "",
+        "| Эталон | Потерял настоящих ПДн | Снял ложных срабатываний |",
+        "|---|---|---|",
+    ]
+    for name, rs in (("набора", rows), ("с поправкой человека", corrected(key, sheet, rows))):
+        f = as_filter(rs)
+        lines.append(
+            f"| {name} | {share(f.true_lost, f.true_found)} | {share(f.false_removed, f.false_found)} |"
+        )
+    return [*lines, ""]
+
+
 def score(args) -> int:
     data = json.loads((args.dir / "key.json").read_text("utf-8"))
     key = data["items"]
@@ -204,7 +231,9 @@ def score(args) -> int:
         "",
     ]
     for path in sheets:
-        lines += report(key, read_sheet(path), total, correct, path.stem.removeprefix("sheet-"))
+        sheet = read_sheet(path)
+        lines += report(key, sheet, total, correct, path.stem.removeprefix("sheet-"))
+        lines += filter_table(key, sheet, rows)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text("\n".join(lines).rstrip("\n") + "\n", "utf-8", newline="\n")
     print("\n".join(lines))
