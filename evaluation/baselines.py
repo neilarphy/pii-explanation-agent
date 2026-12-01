@@ -6,6 +6,9 @@
 
 - «детектор прав» (`scripts.agent_slices.AGREE`) — всегда соглашаться с детектором;
 - `mask_all` — маскировать все, на что указали детектор или код: самый осторожный фильтр;
+- `by_score` — порог по score модели детектора: принятую моделью находку со score ниже порога
+  снимаем, отклоненного кандидата со score не ниже порога поднимаем; находки правил и кода не трогаем.
+  Порог подбирается на тех же находках (`best_threshold`) — это верхняя граница бейзлайна;
 - `rules` — детектор и проверки кодом, которые агент получает как факты (контрольные суммы, форматы,
   «слово вместо значения», реквизиты организации, общие ящики и 8-800, значение целиком вокруг
   фрагмента и склейка по репликам), но решение принимает сам код.
@@ -24,6 +27,36 @@ from evaluation.agent_metrics import not_personal_by_policy
 
 def mask_all(case: Case) -> str:
     return "true_pii" if case.kind == "entity" else "missed_pii"
+
+
+THRESHOLDS = tuple(round(0.05 * i, 2) for i in range(4, 20))  # 0.20 … 0.95
+
+
+def model_score(case: Case) -> float | None:
+    """Лучший score модели среди кандидатов находки; None — модель находку не выдавала."""
+    scores = [c.score for c in case.candidates if c.source == "model" and c.score is not None]
+    return max(scores) if scores else None
+
+
+def by_score(kind: str, score: float | None, ruled: bool, threshold: float) -> str:
+    """Вердикт по порогу score; ruled — находку принял регэксп с валидатором."""
+    if kind == "entity":
+        if ruled or score is None:
+            return "true_pii"
+        return "true_pii" if score >= threshold else "false_positive"
+    if kind == "rejected" and score is not None and score >= threshold:
+        return "missed_pii"
+    return (
+        "no_issue" if kind == "rejected" else "missed_pii"
+    )  # находки кода — как «маскировать всё»
+
+
+def best_threshold(rows: list[tuple[str, float | None, bool, str]]) -> tuple[float, int]:
+    """rows — (вид, score, ruled, эталон); порог с наибольшим числом верных и это число."""
+    return max(
+        ((t, sum(by_score(k, s, r, t) == e for k, s, r, e in rows)) for t in THRESHOLDS),
+        key=lambda x: (x[1], -abs(x[0] - 0.5)),  # при равенстве — ближе к штатному порогу 0.5
+    )
 
 
 def _code_says_personal(case: Case, session: Session) -> bool | None:

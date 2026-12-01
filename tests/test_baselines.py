@@ -73,3 +73,21 @@ def test_rejected_and_scan():
     assert rules(case("scan", "COMPANY_ID", "1027700132195", s=s), s) == "no_issue"
     s = session("горячая линия 8 800 555-35-35")
     assert rules(case("rejected", "PHONE", "8 800 555-35-35", s=s), s) == "no_issue"
+
+
+def test_score_threshold_baseline():
+    from evaluation.baselines import best_threshold, by_score
+
+    assert by_score("entity", 0.6, False, 0.7) == "false_positive"
+    assert by_score("entity", 0.6, True, 0.7) == "true_pii"  # регэксп с валидатором не трогаем
+    assert by_score("entity", None, False, 0.7) == "true_pii"
+    assert by_score("rejected", 0.45, False, 0.4) == "missed_pii"
+    assert by_score("rejected", 0.3, False, 0.4) == "no_issue"
+    assert by_score("scan", None, False, 0.4) == "missed_pii"
+    rows = [
+        ("entity", 0.62, False, "false_positive"),
+        ("entity", 0.97, False, "true_pii"),
+        ("rejected", 0.45, False, "no_issue"),
+    ]
+    t, k = best_threshold(rows)
+    assert k == 3 and 0.65 <= t <= 0.95

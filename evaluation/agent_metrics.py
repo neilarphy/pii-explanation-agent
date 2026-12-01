@@ -195,6 +195,7 @@ class Usage:
     completion_tokens: float
     seconds_p50: float
     seconds_p90: float
+    seconds_p95: float
     cost_usd: float  # сумма по usage.cost; 0 — провайдер не сообщал (прогоны до итерации 6)
     escalated_share: float  # каскад: доля находок, ушедших большой модели или человеку
 
@@ -215,6 +216,7 @@ def usage(rows: list[dict]) -> Usage | None:
         completion_tokens=mean("completion_tokens"),
         seconds_p50=statistics.median(seconds),
         seconds_p90=seconds[int(0.9 * (len(seconds) - 1))],
+        seconds_p95=seconds[int(0.95 * (len(seconds) - 1))],
         cost_usd=sum(t.get("cost", 0) for t in tel),
         escalated_share=sum(t.get("escalated", 0) for t in tel) / len(tel),
     )

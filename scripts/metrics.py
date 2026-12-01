@@ -175,7 +175,7 @@ def report(title: str, runs: dict[str, list[dict]], repeats: dict[str, list[list
                 f"{u.calls:.2f}",
                 f"{u.retries_share:.0%}",
                 f"{u.prompt_tokens:.0f} / {u.completion_tokens:.0f}",
-                f"{u.seconds_p50:.1f} / {u.seconds_p90:.1f}",
+                f"{u.seconds_p50:.1f} / {u.seconds_p90:.1f} / {u.seconds_p95:.1f}",
                 f"{u.cost_usd:.4f}" if u.cost_usd else "не сообщалась",
                 f"{u.escalated_share:.0%}",
             ]
@@ -186,7 +186,7 @@ def report(title: str, runs: dict[str, list[dict]], repeats: dict[str, list[list
             "Вызовов LLM",
             "С повтором",
             "Токенов вход / выход",
-            "Секунд p50 / p90",
+            "Секунд p50 / p90 / p95",
             "Стоимость всего, $",
             "Каскад: к большой / человеку",
         ],
