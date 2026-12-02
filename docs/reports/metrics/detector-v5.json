@@ -208,5 +208,47 @@
       "char_precision": 0.5893,
       "gold": 35
     }
+  },
+  "test-v1": {
+    "профиль": {
+      "strict": 0.729,
+      "exact": 0.7548,
+      "partial": 0.7677,
+      "type": 0.7548,
+      "type_f2": 0.8114,
+      "char_recall": 0.8703,
+      "char_precision": 0.755,
+      "gold": 137
+    },
+    "профиль, части склеены": {
+      "strict": 0.7427,
+      "exact": 0.7687,
+      "partial": 0.7785,
+      "type": 0.7622,
+      "type_f2": 0.8182,
+      "char_recall": 0.8699,
+      "char_precision": 0.755,
+      "gold": 136
+    },
+    "все ПДн": {
+      "strict": 0.6494,
+      "exact": 0.7414,
+      "partial": 0.7557,
+      "type": 0.6724,
+      "type_f2": 0.7249,
+      "char_recall": 0.8519,
+      "char_precision": 0.7658,
+      "gold": 153
+    },
+    "все ПДн, грубые классы, части склеены": {
+      "strict": 0.7403,
+      "exact": 0.7701,
+      "partial": 0.7821,
+      "type": 0.7642,
+      "type_f2": 0.8122,
+      "char_recall": 0.8516,
+      "char_precision": 0.7659,
+      "gold": 151
+    }
   }
 }
