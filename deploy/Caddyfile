@@ -1,0 +1,16 @@
+# Caddy перед сервисом: HTTPS (Let's Encrypt сам), логин и пароль на весь сайт, токен API подставляем сами.
+# Переменные — из .env через docker-compose.yml, порядок деплоя — docs/deploy.md.
+{$DOMAIN} {
+	encode zstd gzip
+
+	basic_auth {
+		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+	}
+
+	# Кто прошел basic auth, тот свой: X-Access-Token ставит прокси, поэтому окно токена во фронте
+	# не появляется. Токен остается второй защитой, если порт приложения откроют наружу.
+	reverse_proxy app:8100 {
+		header_up X-Access-Token {$ACCESS_TOKEN}
+		header_up -Authorization
+	}
+}
