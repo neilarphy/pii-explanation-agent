@@ -133,10 +133,14 @@ def session_list(
     if dataset:
         stmt = stmt.where(SessionRow.dataset == dataset)
     rows = list(db.scalars(stmt))
-    answers = explained_answers(db, [r.id for r in rows])
+    answers = latest_answers(db, [r.id for r in rows])
     by_session: dict[str, Counter] = {r.id: Counter() for r in rows}
+    failed: Counter = Counter()  # сбой LLM: не разобрано, но нужен человек
     for (sid, _), a in answers.items():
-        by_session[sid][a.verdict] += 1
+        if a.source == FAIL_OPEN:
+            failed[sid] += 1
+        else:
+            by_session[sid][a.verdict] += 1
     items = []
     for r in rows:
         verdicts = by_session[r.id]
@@ -144,7 +148,9 @@ def session_list(
         explained = sum(verdicts.values())
         if has == "errors" and not any(verdicts[v] for v in ERRORS):
             continue
-        if has in VERDICTS and not verdicts[has]:
+        if has == "uncertain" and not (verdicts[has] or failed[r.id]):
+            continue
+        if has in VERDICTS and has != "uncertain" and not verdicts[has]:
             continue
         if has == "unexplained" and explained >= cases:
             continue
@@ -160,6 +166,7 @@ def session_list(
                 "cases": {"entity": r.n_entity, "rejected": r.n_rejected, "scan": r.n_scan},
                 "explained": explained,
                 "verdicts": dict(verdicts),
+                "failed": failed[r.id],
             }
         )
     return {"total": len(items), "items": items[offset : offset + limit]}

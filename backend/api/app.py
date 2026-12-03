@@ -222,8 +222,10 @@ def create_app(settings: Settings | None = None, explain: Explain | None = None)
         ids = list(dict.fromkeys(ids))
         if not ids:
             raise HTTPException(422, "нужны session_ids или dataset")
-        answers = store.explained_answers(db_, ids)
-        findings = []
+        # Сбой LLM в сводку попадает: его ответ «не уверен», и находка уходит в список для человека.
+        # Разобранной она не считается.
+        answers = store.latest_answers(db_, ids)
+        findings, explained = [], 0
         for sid in ids:
             row = session_or_404(db_, sid)
             session, log = store.load(row)
@@ -232,10 +234,11 @@ def create_app(settings: Settings | None = None, explain: Explain | None = None)
                 if a is not None:
                     answer = AgentAnswer.model_validate(a.answer) if a.answer else None
                     findings.append(Finding(sid, case, answer))
+                    explained += a.source != store.FAIL_OPEN
         summary = build_summary(findings).model_dump(mode="json")
         saved = store.save_summary(db_, ids, summary)
         db_.commit()
-        return {"id": saved.id, "explained": len(findings), **summary}
+        return {"id": saved.id, "explained": explained, **summary}
 
     # .md — раньше JSON: иначе «3.md» попадет в маршрут с числовым id и упадет на проверке типа
     @app.get("/api/summary/{summary_id}.md", response_class=PlainTextResponse)

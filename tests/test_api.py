@@ -153,6 +153,11 @@ def test_fail_open_is_shown_but_not_cached(tmp_path):
         # находка с ответом-заглушкой не считается разобранной
         assert c.get("/api/stats").json()["explained"] == 0
         assert c.get("/api/sessions").json()["items"][0]["explained"] == 0
+        # но человеку она видна: в фильтре «не уверен» и в сводке «Нужен человек»
+        listed = c.get("/api/sessions", params={"has": "uncertain"}).json()["items"]
+        assert [s["id"] for s in listed] == [sid] and listed[0]["failed"] == 1
+        summary = c.post("/api/summary", json={"dataset": "demo"}).json()
+        assert summary["explained"] == 0 and "## Нужен человек (1)" in summary["markdown"]
         # сбой тратит лимит: вызов мог потратить токены
         assert c.get("/api/health").json()["live_today"] == 1
         # повторный «Объясни» без force снова зовет агента

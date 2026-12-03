@@ -43,6 +43,11 @@ def test_by_level():
     assert levels["0,7–0,9"] == (0, 0)
 
 
+def test_by_level_clamps_out_of_range():
+    levels = {label: n for label, n, _ in by_level([(95, True), (-1, False)])}
+    assert levels["0,97 и выше"] == 1 and levels["ниже 0,7"] == 1
+
+
 def test_report_skips_answers_without_confidence():
     rows = [
         {"expected": "true_pii", "got": "true_pii", "answer": {"confidence": 0.9}},

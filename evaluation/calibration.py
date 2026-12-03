@@ -72,6 +72,7 @@ def by_level(pairs: Iterable[tuple[float, bool]]) -> list[tuple[str, int, int]]:
     """Точность по уровням уверенности: (уровень, ответов, верных)."""
     counts = {label: [0, 0] for _, label in LEVELS}
     for c, y in pairs:
+        c = min(max(float(c), 0.0), 1.0)  # как в calibrate: 95 вместо 0.95 не роняет отчет
         label = next(label for limit, label in LEVELS if c < limit)
         counts[label][0] += 1
         counts[label][1] += bool(y)
