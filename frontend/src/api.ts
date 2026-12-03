@@ -40,7 +40,7 @@ export interface AgentAnswer {
 export interface CaseResult {
   verdict: Verdict;
   answer: AgentAnswer | null;
-  source: "demo" | "live";
+  source: "demo" | "live" | "fail_open";
   model: string;
   cost_usd: number;
   seconds: number;
@@ -145,6 +145,8 @@ export class ApiError extends Error {
 }
 
 const TOKEN_KEY = "access-token";
+/** API ответил 401: оболочка показывает окно ввода токена. */
+export const AUTH_EVENT = "auth-required";
 
 function token(): string | null {
   try {
@@ -173,6 +175,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   } catch {
     throw new ApiError(0, "Сервис не отвечает. Проверьте, что API запущен на порту 8100.");
   }
+  if (res.status === 401) window.dispatchEvent(new Event(AUTH_EVENT));
   if (!res.ok) {
     let detail = res.statusText;
     try {

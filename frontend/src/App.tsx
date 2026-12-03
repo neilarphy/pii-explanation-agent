@@ -1,7 +1,7 @@
 import { ChartBar, ListMagnifyingGlass, Moon, SidebarSimple, Sun, TreeStructure } from "@phosphor-icons/react";
-import { createContext, Fragment, useContext, useEffect, useState } from "react";
+import { createContext, Fragment, type FormEvent, useContext, useEffect, useState } from "react";
 import { Link, NavLink, Route, Routes } from "react-router-dom";
-import { api } from "./api";
+import { api, AUTH_EVENT, setToken } from "./api";
 import { QualityPage } from "./pages/Quality";
 import { SessionPage } from "./pages/Session";
 import { SessionsPage } from "./pages/Sessions";
@@ -45,11 +45,52 @@ function initialTheme(): Theme {
   return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
 
+/** Сервер требует токен доступа (ACCESS_TOKEN): спрашиваем один раз, храним в браузере. */
+function TokenDialog() {
+  const [value, setValue] = useState("");
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!value.trim()) return;
+    setToken(value.trim());
+    window.location.reload();
+  };
+  return (
+    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="token-title">
+      <form className="card token-card" onSubmit={submit}>
+        <div className="card-head">
+          <h2 id="token-title">Вход в консоль</h2>
+        </div>
+        <p className="muted">Сервис закрыт токеном доступа. Его выдает администратор стенда.</p>
+        <label className="field">
+          <span>Токен</span>
+          <input
+            type="password"
+            autoFocus
+            autoComplete="current-password"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        </label>
+        <button className="btn btn-primary" type="submit" disabled={!value.trim()}>
+          Войти
+        </button>
+      </form>
+    </div>
+  );
+}
+
 export function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [collapsed, setCollapsed] = useState(stored("sidebar") === "collapsed");
   const [crumbs, setCrumbs] = useState<Crumb[]>([]);
   const [usage, setUsage] = useState<{ live_today: number; daily_limit: number } | null>(null);
+  const [needToken, setNeedToken] = useState(false);
+
+  useEffect(() => {
+    const ask = () => setNeedToken(true);
+    window.addEventListener(AUTH_EVENT, ask);
+    return () => window.removeEventListener(AUTH_EVENT, ask);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -150,6 +191,7 @@ export function App() {
           </Routes>
         </div>
       </div>
+      {needToken && <TokenDialog />}
     </CrumbsContext.Provider>
   );
 }

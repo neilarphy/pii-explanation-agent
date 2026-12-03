@@ -1,0 +1,910 @@
+{
+ "answers": "runs/iter10-fill/redmadrobot.jsonl",
+ "seed": 0,
+ "items": {
+  "d001": {
+   "case_id": "rmr-1010-t0-e1",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d002": {
+   "case_id": "rmr-373-t0-e12",
+   "role": "control",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d003": {
+   "case_id": "rmr-1993-t0-e1",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d004": {
+   "case_id": "rmr-1355-t0-e6",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": null
+  },
+  "d005": {
+   "case_id": "rmr-544-t0-e4",
+   "role": "error",
+   "type": "PASSPORT",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": null
+  },
+  "d006": {
+   "case_id": "rmr-612-t0-e6",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "почта, агент счел ящиком организации"
+  },
+  "d007": {
+   "case_id": "rmr-60-t0-e5",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d008": {
+   "case_id": "rmr-469-t0-e39",
+   "role": "control",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "got": "true_pii",
+   "heuristic": null
+  },
+  "d009": {
+   "case_id": "rmr-1215-t0-e7",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d010": {
+   "case_id": "rmr-1215-t0-c25",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": "город без улицы"
+  },
+  "d011": {
+   "case_id": "rmr-612-t0-e5",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "почта, агент счел ящиком организации"
+  },
+  "d012": {
+   "case_id": "rmr-469-t0-e66",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d013": {
+   "case_id": "rmr-1454-t0-e3",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d014": {
+   "case_id": "rmr-469-t0-e1",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d015": {
+   "case_id": "rmr-2134-t0-c1",
+   "role": "control",
+   "type": "DATE_OF_BIRTH",
+   "expected": "no_issue",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d016": {
+   "case_id": "rmr-752-t0-s3",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d017": {
+   "case_id": "rmr-1215-t0-e8",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d018": {
+   "case_id": "rmr-373-t0-e9",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d019": {
+   "case_id": "rmr-1215-t0-e17",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d020": {
+   "case_id": "rmr-469-t0-e33",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d021": {
+   "case_id": "rmr-1215-t0-c12",
+   "role": "control",
+   "type": "ADDRESS",
+   "expected": "no_issue",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d022": {
+   "case_id": "rmr-1215-t0-e5",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d023": {
+   "case_id": "rmr-1215-t0-e13",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d024": {
+   "case_id": "rmr-2764-t0-s1",
+   "role": "error",
+   "type": "PHONE",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d025": {
+   "case_id": "rmr-469-t0-e26",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d026": {
+   "case_id": "rmr-469-t0-e45",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d027": {
+   "case_id": "rmr-1976-t0-e4",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d028": {
+   "case_id": "rmr-1815-t0-e5",
+   "role": "control",
+   "type": "ADDRESS",
+   "expected": "false_positive",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d029": {
+   "case_id": "rmr-2559-t0-e4",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d030": {
+   "case_id": "rmr-2764-t0-e1",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "почта, агент счел ящиком организации"
+  },
+  "d031": {
+   "case_id": "rmr-1215-t0-e3",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d032": {
+   "case_id": "rmr-1815-t0-c3",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": "город без улицы"
+  },
+  "d033": {
+   "case_id": "rmr-1178-t0-c6",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "no_issue",
+   "got": "missed_pii",
+   "heuristic": null
+  },
+  "d034": {
+   "case_id": "rmr-373-t0-e5",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d035": {
+   "case_id": "rmr-1548-t0-c2",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": "город без улицы"
+  },
+  "d036": {
+   "case_id": "rmr-469-t0-c25",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "no_issue",
+   "got": "missed_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d037": {
+   "case_id": "rmr-53-t0-e3",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d038": {
+   "case_id": "rmr-612-t0-e46",
+   "role": "control",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "true_pii",
+   "heuristic": null
+  },
+  "d039": {
+   "case_id": "rmr-1215-t0-c13",
+   "role": "control",
+   "type": "ADDRESS",
+   "expected": "no_issue",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d040": {
+   "case_id": "rmr-1454-t0-c22",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": "город без улицы"
+  },
+  "d041": {
+   "case_id": "rmr-1215-t0-e4",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d042": {
+   "case_id": "rmr-469-t0-e23",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d043": {
+   "case_id": "rmr-612-t0-e25",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "политика"
+  },
+  "d044": {
+   "case_id": "rmr-469-t0-c46",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "no_issue",
+   "got": "missed_pii",
+   "heuristic": null
+  },
+  "d045": {
+   "case_id": "rmr-1698-t0-e1",
+   "role": "error",
+   "type": "PHONE",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d046": {
+   "case_id": "rmr-1297-t0-c1",
+   "role": "control",
+   "type": "ADDRESS",
+   "expected": "no_issue",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d047": {
+   "case_id": "rmr-373-t0-e13",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d048": {
+   "case_id": "rmr-1537-t0-e11",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d049": {
+   "case_id": "rmr-1297-t0-c2",
+   "role": "control",
+   "type": "PERSON",
+   "expected": "no_issue",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d050": {
+   "case_id": "rmr-612-t0-e32",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "почта, агент счел ящиком организации"
+  },
+  "d051": {
+   "case_id": "rmr-1454-t0-e8",
+   "role": "control",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "got": "true_pii",
+   "heuristic": null
+  },
+  "d052": {
+   "case_id": "rmr-612-t0-e34",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "почта, агент счел ящиком организации"
+  },
+  "d053": {
+   "case_id": "rmr-2317-t0-e2",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d054": {
+   "case_id": "rmr-2317-t0-e3",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d055": {
+   "case_id": "rmr-612-t0-e14",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "почта, агент счел ящиком организации"
+  },
+  "d056": {
+   "case_id": "rmr-1215-t0-e9",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d057": {
+   "case_id": "rmr-469-t0-e41",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d058": {
+   "case_id": "rmr-2559-t0-e2",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d059": {
+   "case_id": "rmr-2671-t0-c1",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d060": {
+   "case_id": "rmr-1215-t0-c29",
+   "role": "control",
+   "type": "ADDRESS",
+   "expected": "no_issue",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d061": {
+   "case_id": "rmr-1215-t0-c1",
+   "role": "control",
+   "type": "ADDRESS",
+   "expected": "no_issue",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d062": {
+   "case_id": "rmr-612-t0-e26",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "почта, агент счел ящиком организации"
+  },
+  "d063": {
+   "case_id": "rmr-469-t0-e37",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d064": {
+   "case_id": "rmr-469-t0-e13",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d065": {
+   "case_id": "rmr-1355-t0-e1",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "false_positive",
+   "got": "uncertain",
+   "heuristic": null
+  },
+  "d066": {
+   "case_id": "rmr-1453-t0-e1",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d067": {
+   "case_id": "rmr-1032-t0-c3",
+   "role": "control",
+   "type": "ADDRESS",
+   "expected": "no_issue",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d068": {
+   "case_id": "rmr-449-t0-c8",
+   "role": "error",
+   "type": "PAYMENT_CARD",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d069": {
+   "case_id": "rmr-2395-t0-e1",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d070": {
+   "case_id": "rmr-1215-t0-c24",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": "город без улицы"
+  },
+  "d071": {
+   "case_id": "rmr-1537-t0-c4",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": "город без улицы"
+  },
+  "d072": {
+   "case_id": "rmr-373-t0-e21",
+   "role": "control",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d073": {
+   "case_id": "rmr-612-t0-e7",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "почта, агент счел ящиком организации"
+  },
+  "d074": {
+   "case_id": "rmr-544-t0-c6",
+   "role": "error",
+   "type": "NATIONAL_ID",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d075": {
+   "case_id": "rmr-1537-t0-e3",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": null
+  },
+  "d076": {
+   "case_id": "rmr-469-t0-e49",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d077": {
+   "case_id": "rmr-373-t0-e22",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d078": {
+   "case_id": "rmr-612-t0-e72",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "почта, агент счел ящиком организации"
+  },
+  "d079": {
+   "case_id": "rmr-612-t0-e12",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d080": {
+   "case_id": "rmr-690-t0-e1",
+   "role": "control",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d081": {
+   "case_id": "rmr-1396-t0-e1",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d082": {
+   "case_id": "rmr-60-t0-c3",
+   "role": "control",
+   "type": "ADDRESS",
+   "expected": "no_issue",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d083": {
+   "case_id": "rmr-612-t0-e33",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "почта, агент счел ящиком организации"
+  },
+  "d084": {
+   "case_id": "rmr-1976-t0-e5",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d085": {
+   "case_id": "rmr-1215-t0-c19",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": "город без улицы"
+  },
+  "d086": {
+   "case_id": "rmr-449-t0-e4",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d087": {
+   "case_id": "rmr-1344-t0-e1",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d088": {
+   "case_id": "rmr-2565-t0-e1",
+   "role": "control",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "true_pii",
+   "heuristic": null
+  },
+  "d089": {
+   "case_id": "rmr-373-t0-e18",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d090": {
+   "case_id": "rmr-612-t0-e21",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "политика"
+  },
+  "d091": {
+   "case_id": "rmr-1454-t0-c9",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": "город без улицы"
+  },
+  "d092": {
+   "case_id": "rmr-1215-t0-e12",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d093": {
+   "case_id": "rmr-1215-t0-e16",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d094": {
+   "case_id": "rmr-1537-t0-c3",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": "город без улицы"
+  },
+  "d095": {
+   "case_id": "rmr-469-t0-c73",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "no_issue",
+   "got": "missed_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d096": {
+   "case_id": "rmr-2122-t0-e4",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": null
+  },
+  "d097": {
+   "case_id": "rmr-1861-t0-e4",
+   "role": "error",
+   "type": "PAYMENT_CARD",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": null
+  },
+  "d098": {
+   "case_id": "rmr-612-t0-e53",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "почта, агент счел ящиком организации"
+  },
+  "d099": {
+   "case_id": "rmr-1215-t0-c27",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": "город без улицы"
+  },
+  "d100": {
+   "case_id": "rmr-777-t0-w1",
+   "role": "error",
+   "type": "NATIONAL_ID",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d101": {
+   "case_id": "rmr-612-t0-e20",
+   "role": "control",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "true_pii",
+   "heuristic": null
+  },
+  "d102": {
+   "case_id": "rmr-1537-t0-c2",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": "город без улицы"
+  },
+  "d103": {
+   "case_id": "rmr-1215-t0-e15",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d104": {
+   "case_id": "rmr-612-t0-e77",
+   "role": "error",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "политика"
+  },
+  "d105": {
+   "case_id": "rmr-2589-t0-e1",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": null
+  },
+  "d106": {
+   "case_id": "rmr-373-t0-e26",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d107": {
+   "case_id": "rmr-1215-t0-c8",
+   "role": "control",
+   "type": "ADDRESS",
+   "expected": "no_issue",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d108": {
+   "case_id": "rmr-469-t0-c7",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": "город без улицы"
+  },
+  "d109": {
+   "case_id": "rmr-612-t0-c71",
+   "role": "error",
+   "type": "PERSON",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": null
+  },
+  "d110": {
+   "case_id": "rmr-469-t0-e32",
+   "role": "error",
+   "type": "DATE_OF_BIRTH",
+   "expected": "false_positive",
+   "got": "true_pii",
+   "heuristic": "дата без разметки"
+  },
+  "d111": {
+   "case_id": "rmr-1815-t0-e3",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "got": "false_positive",
+   "heuristic": "город без улицы"
+  },
+  "d112": {
+   "case_id": "rmr-1127-t0-e2",
+   "role": "control",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "got": "true_pii",
+   "heuristic": null
+  },
+  "d113": {
+   "case_id": "rmr-2764-t0-c2",
+   "role": "error",
+   "type": "ADDRESS",
+   "expected": "missed_pii",
+   "got": "no_issue",
+   "heuristic": null
+  }
+ }
+}

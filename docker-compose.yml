@@ -1,9 +1,11 @@
-# Сервер без GPU: PostgreSQL и приложение (API + фронт). Детектор сюда не входит — логи готовые.
+# Сервер без GPU: PostgreSQL, приложение (API + фронт) и Caddy (HTTPS + логин). Детектор сюда не
+# входит — логи готовые. Порядок деплоя — docs/deploy.md.
 #   docker compose up -d --build
 #   docker compose run --rm app uv run --no-sync python -m scripts.load_demo --reset   # демо из ./runs
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: pii
       POSTGRES_USER: pii
@@ -16,15 +18,36 @@ services:
       retries: 10
   app:
     build: .
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
-    env_file: .env  # LLM_API_KEY, LLM_MODEL; ACCESS_TOKEN и EXPLAIN_DAILY_LIMIT — по желанию
+    env_file: .env  # LLM_API_KEY, LLM_MODEL, ACCESS_TOKEN (без него не стартует); EXPLAIN_DAILY_LIMIT — по желанию
     environment:
       DATABASE_URL: postgresql+psycopg://pii:${POSTGRES_PASSWORD:-pii}@db:5432/pii
     volumes:
       - ./runs:/app/runs:ro
     ports:
-      - "8100:8100"
+      - "127.0.0.1:8100:8100"  # наружу только через Caddy
+  caddy:
+    image: caddy:2.11-alpine
+    depends_on:
+      - app
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN не задан в .env}
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:?BASIC_AUTH_USER не задан в .env}
+      BASIC_AUTH_HASH: ${BASIC_AUTH_HASH:?BASIC_AUTH_HASH не задан в .env}
+      ACCESS_TOKEN: ${ACCESS_TOKEN:?ACCESS_TOKEN не задан в .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

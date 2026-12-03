@@ -1,5 +1,8 @@
 """Ручная разметка ответов агента и проверка судьи: каппа Коэна человек–судья и человек–человек.
 
+Если разметчиков трое и больше — еще альфа Криппендорфа по всем людям и каппа судьи с большинством
+людей (пункты, где люди разделились поровну, пропускаются).
+
     # 1. выгрузить ответы нескольких агентов в одну таблицу (номера пунктов не выдают агента)
     uv run python -m scripts.review export --out-dir data/labeling/judge-kappa-v1 \\
         --source main-scenarios=runs/iter7b-scenarios/qwen3.8-27b__harness.jsonl,runs/detector/scenarios-v1.jsonl \\
@@ -20,10 +23,12 @@
 
 import argparse
 import csv
+import itertools
 import json
 import random
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 from backend.agent.prompt import build_messages
@@ -158,7 +163,9 @@ def compare(a: dict, b: dict) -> list[str]:
     for q in QUESTIONS:
         pairs = [
             (x, y)
-            for item in set(a) & set(b)
+            for item in sorted(
+                set(a) & set(b)
+            )  # порядок задает бутстреп: без sorted интервал плавает
             if (x := a[item][q]) is not None and (y := b[item][q]) is not None
         ]
         if not pairs:
@@ -169,6 +176,60 @@ def compare(a: dict, b: dict) -> list[str]:
         lines.append(
             f"| {q} | {len(pairs)} | {same:.0%} | {cohen_kappa(pairs):.2f} [{lo:.2f}; {hi:.2f}] "
             f"| {zeros[0]} / {zeros[1]} |"
+        )
+    return lines
+
+
+def krippendorff_alpha(units: list[list[int | None]]) -> float | None:
+    """Альфа Криппендорфа для номинальной шкалы; units — оценки всех людей по каждому пункту."""
+    coincidences: Counter = Counter()
+    total = 0
+    for unit in units:
+        values = [v for v in unit if v is not None]
+        if len(values) < 2:
+            continue
+        for a, b in itertools.permutations(values, 2):
+            coincidences[a, b] += 1 / (len(values) - 1)
+        total += len(values)
+    marginals: Counter = Counter()
+    for (a, _), weight in coincidences.items():
+        marginals[a] += weight
+    if total < 2 or len(marginals) < 2:
+        return None
+    observed = sum(w for (a, b), w in coincidences.items() if a != b) / total
+    expected = sum(marginals[a] * marginals[b] for a in marginals for b in marginals if a != b)
+    return 1 - observed / (expected / (total * (total - 1)))
+
+
+def majority(sheets: dict[str, dict], item: str, q: str) -> int | None:
+    """Мнение большинства людей; None — меньше двух оценок или поровну."""
+    values = [v for s in sheets.values() if (v := s.get(item, {}).get(q)) is not None]
+    if len(values) < 2 or 2 * sum(values) == len(values):
+        return None
+    return int(2 * sum(values) > len(values))
+
+
+def together(sheets: dict[str, dict], judge: dict) -> list[str]:
+    items = sorted(set().union(*sheets.values()))
+    lines = [
+        "| Вопрос | Альфа людей | Пунктов с большинством | Совпало с судьей | Каппа [95%] |",
+        "|---|---|---|---|---|",
+    ]
+    for q in QUESTIONS:
+        alpha = krippendorff_alpha([[s.get(i, {}).get(q) for s in sheets.values()] for i in items])
+        pairs = [
+            (m, j)
+            for i in items
+            if (m := majority(sheets, i, q)) is not None
+            and (j := judge.get(i, {}).get(q)) is not None
+        ]
+        if not pairs:
+            continue
+        lo, hi = kappa_ci(pairs)
+        lines.append(
+            f"| {q} | {'—' if alpha is None else f'{alpha:.2f}'} | {len(pairs)} "
+            f"| {sum(x == y for x, y in pairs) / len(pairs):.0%} "
+            f"| {cohen_kappa(pairs):.2f} [{lo:.2f}; {hi:.2f}] |"
         )
     return lines
 
@@ -189,6 +250,15 @@ def agreement(args) -> None:
         f"Пунктов в наборе: {len(key)}, с оценкой судьи: {len(judge)}.",
         "",
     ]
+    if len(sheets) >= 3:
+        out += [
+            f"## Все люди ({len(sheets)}) — судья",
+            "",
+            "Альфа Криппендорфа — согласие людей между собой; каппа — судья против большинства людей.",
+            "",
+            *together(sheets, judge),
+            "",
+        ]
     for name, sheet in sheets.items():
         out += [f"## {name} — судья", "", *header, *compare(sheet, judge), ""]
     names = list(sheets)
@@ -203,7 +273,7 @@ def agreement(args) -> None:
             ]
     text = "\n".join(out)
     if args.out:
-        args.out.write_text(text, "utf-8")
+        args.out.write_text(text.rstrip("\n") + "\n", "utf-8", newline="\n")
     print(text)
 
 

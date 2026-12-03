@@ -7,6 +7,8 @@
   `study.html` — участникам; `key.json` — эталон, участникам не отправлять.
 - `disagreement-v1/` — ошибки агента на redmadrobot: прав агент или разметка набора ([задача](../../docs/tasks/mikhail-5-disagreement.md)).
   `sheet.csv` — заполнить и сохранить как `sheet-<имя>.csv`; `key.json` добавим после сдачи разметки.
+- `gold-check-v1/` — ручная сверка автоэталона test-v1 ([задача](../../docs/tasks/mikhail-6-gold-check.md)).
+  Лист появится после получения test-v1; `key.json` добавим после сдачи разметки.
 
 Собрано скриптами `scripts/review.py`, `scripts/testset.py`, `scripts/study.py` из сохраненных ответов
 агента (команды — в docstring скриптов).

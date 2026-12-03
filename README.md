@@ -59,7 +59,7 @@ API и фронт — один процесс; база по умолчанию 
 ```bash
 cd frontend && npm install && npm run build && cd ..   # фронт в frontend/dist
 uv run python -m scripts.load_demo --reset             # логи детектора и готовые ответы агента из runs/
-uv run uvicorn backend.api.app:app --port 8100         # http://localhost:8100, API: /api/docs
+ALLOW_NO_TOKEN=1 uv run uvicorn backend.api.app:app --port 8100   # локально без токена: http://localhost:8100, API: /api/docs
 ```
 
 Ответы агента для демо лежат в `runs/` в репозитории. Логи детектора (`runs/detector/`) в git не входят — это
@@ -67,5 +67,8 @@ uv run uvicorn backend.api.app:app --port 8100         # http://localhost:8100, 
 
 Для разработки фронта: `cd frontend && npm run dev` (http://localhost:5173, API проксируется на 8100).
 Переменные: `EXPLAIN_DAILY_LIMIT` — живых разборов LLM за сутки (по умолчанию 300), `ACCESS_TOKEN` —
-если задан, API требует заголовок `X-Access-Token`. На сервер: `docker compose up -d --build`
+API требует заголовок `X-Access-Token`, фронт спрашивает токен при первом входе; без токена сервис не
+стартует (локально — `ALLOW_NO_TOKEN=1`). `LLM_TIMEOUT` (300 с) и `LLM_MAX_TOKENS` (24 000) — лимиты одного
+вызова LLM в сервисе. Сбой LLM не теряет находку: она уходит человеку как возможные ПДн и не считается
+разобранной, следующий «Объяснить» зовет агента снова. На сервер: `docker compose up -d --build`
 (`Dockerfile`, `docker-compose.yml`; детектор в compose не входит — логи готовые).

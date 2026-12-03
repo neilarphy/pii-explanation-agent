@@ -13,7 +13,20 @@ Reason = Literal[
     "invalid_boundary",
     "invalid_format",
     "checksum_failed",
+    # с детектора v4: контекст вокруг значения не подходит к правилу; значение забрало правило точнее
+    "context_mismatch",
+    "superseded_by_specific_rule",
 ]
+
+# Типы детектора, которые для политики, проверок кодом и сверки с эталоном — один тип. Детектор v5
+# выделяет ИНН и СНИЛС правилами в свои типы, а модель и эталоны наборов знают только NATIONAL_ID.
+# Исходный тип остается в логе, ответе и сводке: он точнее говорит, какое правило сработало.
+TYPE_FAMILY = {"INN": "NATIONAL_ID", "SNILS": "NATIONAL_ID"}
+
+
+def type_family(pii_type: str) -> str:
+    """Тип, к которому сводится тип детектора (INN → NATIONAL_ID); остальные — как есть."""
+    return TYPE_FAMILY.get(pii_type, pii_type)
 
 
 class Candidate(StrictModel):

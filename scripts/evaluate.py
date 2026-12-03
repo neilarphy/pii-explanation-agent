@@ -203,7 +203,7 @@ def run_agent(picked, workers: int, explain, sink: Path | None = None, max_cost:
         }
 
     rows: list[dict | None] = [None] * len(picked)
-    out = sink.open("a", encoding="utf-8") if sink else None
+    out = sink.open("a", encoding="utf-8", newline="\n") if sink else None
     try:
         with ThreadPoolExecutor(max_workers=workers) as pool:
             futures = {pool.submit(guarded, item): i for i, item in enumerate(picked)}
@@ -337,11 +337,11 @@ def main() -> int:
         report[1:1] = ["", f"Агент: {args.agent}, модель {args.model or 'из LLM_MODEL'}."]
         rows = run_agent(picked, args.workers, explain)
         (args.out / "agent_answers.jsonl").write_text(
-            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), "utf-8"
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), "utf-8", newline="\n"
         )
         report += agent_report(rows, sizes, previous_ids)
 
-    (args.out / "report.md").write_text("\n".join(report) + "\n", "utf-8")
+    (args.out / "report.md").write_text("\n".join(report) + "\n", "utf-8", newline="\n")
     print("\n".join(report))
     return 0
 

@@ -128,7 +128,9 @@ def main() -> int:
         return 1
     if args.out:
         args.out.write_text(
-            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), "utf-8"
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+            "utf-8",
+            newline="\n",  # байт в байт одинаково на Windows и Linux: от этого зависит sha256
         )
         print(f"Собрано: {args.out}")
     return 0

@@ -4,10 +4,15 @@
     uv run python -m scripts.load_demo                       # демо-данные в базу
 
 Переменные окружения: DATABASE_URL (по умолчанию SQLite в runs/service.db), EXPLAIN_DAILY_LIMIT
-(живых разборов LLM за сутки, по умолчанию 300), ACCESS_TOKEN (если задан — API только с заголовком
-X-Access-Token), LLM_API_KEY / LLM_MODEL — как у агента.
+(живых разборов LLM за сутки, по умолчанию 300), ACCESS_TOKEN (API только с заголовком
+X-Access-Token; без него сервис не стартует, кроме ALLOW_NO_TOKEN=1 для локальной разработки),
+LLM_TIMEOUT (секунд на вызов, 300), LLM_MAX_TOKENS (24000), LLM_API_KEY / LLM_MODEL — как у агента.
+
+Сбой LLM: находка уходит человеку как возможные ПДн (fail-open), ответ хранится с source="fail_open"
+и не считается разобранным: следующий «Объясни» снова зовет агента.
 """
 
+import hmac
 import json
 import os
 import threading
@@ -22,6 +27,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy.orm import Session as Db
 
+from backend.agent.agent import fail_open, failure_reason
 from backend.agent.cases import Case, build_cases
 from backend.agent.llm import load_env_file
 from backend.agent.summary import Finding, build_summary
@@ -41,6 +47,11 @@ class Settings:
     daily_limit: int = 300
     access_token: str | None = None
     frontend: Path = ROOT / "frontend" / "dist"
+    # без токена API открыт всем и тратит лимит LLM: так можно только локально и в тестах
+    allow_no_token: bool = True
+    llm_timeout: float = 300.0  # дольше самого долгого вызова в прогонах (206 с)
+    llm_max_retries: int = 1
+    llm_max_tokens: int = 24_000  # выше самого длинного ответа в прогонах (20 тыс.)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -49,14 +60,21 @@ class Settings:
             database_url=os.environ.get("DATABASE_URL", cls.database_url),
             daily_limit=int(os.environ.get("EXPLAIN_DAILY_LIMIT", cls.daily_limit)),
             access_token=os.environ.get("ACCESS_TOKEN") or None,
+            allow_no_token=os.environ.get("ALLOW_NO_TOKEN") == "1",
+            llm_timeout=float(os.environ.get("LLM_TIMEOUT", cls.llm_timeout)),
+            llm_max_tokens=int(os.environ.get("LLM_MAX_TOKENS", cls.llm_max_tokens)),
         )
 
 
 class HarnessExplainer:
-    """Агент итераций 5–8 (харнесс, промпт v2) с fail-open; LLM поднимается при первом вызове."""
+    """Агент итераций 5–8 (харнесс, промпт v2) с fail-open; LLM поднимается при первом вызове.
 
-    def __init__(self, model: str | None = None):
+    Сбой LLM — ответ fail-open и {"failed": True} в телеметрии: сервис не считает его разобранным.
+    """
+
+    def __init__(self, model: str | None = None, settings: Settings | None = None):
         self.model = model or os.environ.get("LLM_MODEL", "")
+        self.settings = settings or Settings()
         self._harness = None
         self._lock = threading.Lock()
 
@@ -66,8 +84,18 @@ class HarnessExplainer:
                 from backend.agent.harness import Harness
                 from backend.agent.llm import chat_from_env
 
-                self._harness = Harness(chat_from_env(self.model or None))
-        answer, telemetry = self._harness.explain_or_fail_open(case, session, log)
+                self._harness = Harness(
+                    chat_from_env(
+                        self.model or None,
+                        timeout=self.settings.llm_timeout,
+                        max_retries=self.settings.llm_max_retries,
+                        max_tokens=self.settings.llm_max_tokens,
+                    )
+                )
+        try:
+            answer, telemetry = self._harness.explain(case, session, log)
+        except Exception as exc:
+            return fail_open(case, failure_reason(exc)), {"failed": True}
         return answer, store.telemetry_dict(telemetry)
 
 
@@ -84,10 +112,15 @@ class SummaryRequest(BaseModel):
 
 def create_app(settings: Settings | None = None, explain: Explain | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
+    if not settings.access_token and not settings.allow_no_token:
+        raise RuntimeError(
+            "ACCESS_TOKEN не задан: без него API открыт всем и тратит лимит LLM. "
+            "Для локальной разработки — ALLOW_NO_TOKEN=1"
+        )
     if settings.database_url.startswith("sqlite:///"):
         Path(settings.database_url.removeprefix("sqlite:///")).parent.mkdir(exist_ok=True)
     make_db = init_db(make_engine(settings.database_url))
-    explainer = explain or HarnessExplainer()
+    explainer = explain or HarnessExplainer(settings=settings)
     model_name = getattr(explainer, "model", "") or "test"
     app = FastAPI(
         title="PII explanation agent", docs_url="/api/docs", openapi_url="/api/openapi.json"
@@ -105,7 +138,9 @@ def create_app(settings: Settings | None = None, explain: Explain | None = None)
             settings.access_token
             and request.url.path.startswith("/api/")
             and request.url.path != "/api/health"
-            and request.headers.get("x-access-token") != settings.access_token
+            and not hmac.compare_digest(
+                request.headers.get("x-access-token", "").encode(), settings.access_token.encode()
+            )
         ):
             return JSONResponse({"detail": "нужен токен доступа"}, status_code=401)
         return await call_next(request)
@@ -165,13 +200,14 @@ def create_app(settings: Settings | None = None, explain: Explain | None = None)
         if case is None:
             raise HTTPException(404, f"находки {case_id} нет")
         current = store.latest_answers(db_, [session_id]).get((session_id, case_id))
-        if current is not None and not force:
+        if current is not None and current.source != store.FAIL_OPEN and not force:
             return store.case_view(case, current)
         if store.live_today(db_) >= settings.daily_limit:
             raise HTTPException(429, f"лимит разборов на сутки ({settings.daily_limit}) исчерпан")
         answer, telemetry = explainer(case, session, log)
+        source = store.FAIL_OPEN if telemetry.get("failed") else "live"
         saved = store.add_answer(
-            db_, session_id, case, answer, source="live", model=model_name, telemetry=telemetry
+            db_, session_id, case, answer, source=source, model=model_name, telemetry=telemetry
         )
         db_.commit()
         return store.case_view(case, saved)
@@ -186,8 +222,10 @@ def create_app(settings: Settings | None = None, explain: Explain | None = None)
         ids = list(dict.fromkeys(ids))
         if not ids:
             raise HTTPException(422, "нужны session_ids или dataset")
+        # Сбой LLM в сводку попадает: его ответ «не уверен», и находка уходит в список для человека.
+        # Разобранной она не считается.
         answers = store.latest_answers(db_, ids)
-        findings = []
+        findings, explained = [], 0
         for sid in ids:
             row = session_or_404(db_, sid)
             session, log = store.load(row)
@@ -196,10 +234,11 @@ def create_app(settings: Settings | None = None, explain: Explain | None = None)
                 if a is not None:
                     answer = AgentAnswer.model_validate(a.answer) if a.answer else None
                     findings.append(Finding(sid, case, answer))
+                    explained += a.source != store.FAIL_OPEN
         summary = build_summary(findings).model_dump(mode="json")
         saved = store.save_summary(db_, ids, summary)
         db_.commit()
-        return {"id": saved.id, "explained": len(findings), **summary}
+        return {"id": saved.id, "explained": explained, **summary}
 
     # .md — раньше JSON: иначе «3.md» попадет в маршрут с числовым id и упадет на проверке типа
     @app.get("/api/summary/{summary_id}.md", response_class=PlainTextResponse)

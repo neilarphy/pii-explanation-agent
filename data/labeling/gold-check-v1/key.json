@@ -1,0 +1,847 @@
+{
+ "logs": "runs/detector-v5/test-v1.jsonl",
+ "seed": 0,
+ "total": 271,
+ "items": {
+  "g001": {
+   "case_id": "ts-human-llm-08-t1-e1",
+   "kind": "entity",
+   "type": "NATIONAL_ID",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g002": {
+   "case_id": "ts-ai-llm-12-t0-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g003": {
+   "case_id": "ts-ai-llm-01-t1-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g004": {
+   "case_id": "ts-human-llm-07-t0-e2",
+   "kind": "entity",
+   "type": "PAYMENT_CARD",
+   "expected": "true_pii",
+   "category": "sensitive"
+  },
+  "g005": {
+   "case_id": "ts-human-llm-10-t1-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g006": {
+   "case_id": "ts-human-support-03-t2-e4",
+   "kind": "entity",
+   "type": "PASSPORT",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g007": {
+   "case_id": "ts-ai-llm-06-t3-e1",
+   "kind": "entity",
+   "type": "PHONE",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g008": {
+   "case_id": "ts-ai-support-01-t3-e1",
+   "kind": "entity",
+   "type": "PHONE",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g009": {
+   "case_id": "ts-ai-llm-17-t0-e4",
+   "kind": "entity",
+   "type": "PAYMENT_CARD",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g010": {
+   "case_id": "ts-human-support-03-t3-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g011": {
+   "case_id": "ts-ai-llm-04-t0-e5",
+   "kind": "entity",
+   "type": "NATIONAL_ID",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g012": {
+   "case_id": "ts-ai-support-28-t0-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g013": {
+   "case_id": "ts-human-llm-06-t1-c17",
+   "kind": "rejected",
+   "type": "OMS",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g014": {
+   "case_id": "ts-human-llm-10-t0-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g015": {
+   "case_id": "ts-ai-support-09-t1-c2",
+   "kind": "rejected",
+   "type": "NATIONAL_ID",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g016": {
+   "case_id": "ts-ai-llm-04-t1-e5",
+   "kind": "entity",
+   "type": "NATIONAL_ID",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g017": {
+   "case_id": "ts-ai-support-05-t2-e1",
+   "kind": "entity",
+   "type": "DATE_OF_BIRTH",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g018": {
+   "case_id": "ts-human-support-02-t2-e5",
+   "kind": "entity",
+   "type": "PHONE",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g019": {
+   "case_id": "ts-ai-llm-09-t1-e2",
+   "kind": "entity",
+   "type": "BANK_ACCOUNT",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g020": {
+   "case_id": "ts-human-support-09-t2-e3",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g021": {
+   "case_id": "ts-ai-llm-19-t1-e2",
+   "kind": "entity",
+   "type": "PASSPORT",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g022": {
+   "case_id": "ts-ai-llm-23-t1-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g023": {
+   "case_id": "ts-ai-support-24-t1-c3",
+   "kind": "rejected",
+   "type": "PAYMENT_CARD",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g024": {
+   "case_id": "ts-human-llm-07-t0-e3",
+   "kind": "entity",
+   "type": "EMAIL",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g025": {
+   "case_id": "ts-ai-llm-17-t1-c9",
+   "kind": "rejected",
+   "type": "PAYMENT_CARD",
+   "expected": "missed_pii",
+   "category": "pii"
+  },
+  "g026": {
+   "case_id": "ts-human-llm-05-t1-c5",
+   "kind": "rejected",
+   "type": "PAYMENT_CARD",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g027": {
+   "case_id": "ts-ai-support-03-t1-c3",
+   "kind": "rejected",
+   "type": "NATIONAL_ID",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g028": {
+   "case_id": "ts-human-llm-10-t1-e4",
+   "kind": "entity",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g029": {
+   "case_id": "ts-ai-support-29-t3-c3",
+   "kind": "rejected",
+   "type": "ADDRESS",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g030": {
+   "case_id": "ts-ai-llm-11-t0-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g031": {
+   "case_id": "ts-ai-support-30-t0-e1",
+   "kind": "entity",
+   "type": "NATIONAL_ID",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g032": {
+   "case_id": "ts-ai-support-03-t0-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g033": {
+   "case_id": "ts-human-llm-02-t2-c1",
+   "kind": "rejected",
+   "type": "PASSPORT",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g034": {
+   "case_id": "ts-ai-support-24-t0-e1",
+   "kind": "entity",
+   "type": "PHONE",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g035": {
+   "case_id": "ts-ai-support-01-t0-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g036": {
+   "case_id": "ts-ai-llm-20-t0-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g037": {
+   "case_id": "ts-ai-support-04-t1-c1",
+   "kind": "rejected",
+   "type": "PAYMENT_CARD",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g038": {
+   "case_id": "ts-ai-support-25-t0-c3",
+   "kind": "rejected",
+   "type": "PAYMENT_CARD",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g039": {
+   "case_id": "ts-ai-llm-04-t1-e4",
+   "kind": "entity",
+   "type": "DRIVER_LICENSE",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g040": {
+   "case_id": "ts-ai-support-04-t0-e1",
+   "kind": "entity",
+   "type": "NATIONAL_ID",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g041": {
+   "case_id": "ts-human-llm-07-t1-e1",
+   "kind": "entity",
+   "type": "EMAIL",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g042": {
+   "case_id": "ts-ai-llm-08-t0-s1",
+   "kind": "scan",
+   "type": "SECRET",
+   "expected": "missed_pii",
+   "category": "sensitive"
+  },
+  "g043": {
+   "case_id": "ts-ai-llm-01-t0-e4",
+   "kind": "entity",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g044": {
+   "case_id": "ts-ai-llm-17-t0-e6",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g045": {
+   "case_id": "ts-ai-llm-21-t0-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g046": {
+   "case_id": "ts-human-llm-05-t1-e1",
+   "kind": "entity",
+   "type": "NATIONAL_ID",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g047": {
+   "case_id": "ts-ai-support-04-t0-e3",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g048": {
+   "case_id": "ts-human-llm-03-t0-e6",
+   "kind": "entity",
+   "type": "ADDRESS",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g049": {
+   "case_id": "ts-human-llm-10-t0-e5",
+   "kind": "entity",
+   "type": "PHONE",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g050": {
+   "case_id": "ts-human-support-07-t1-e1",
+   "kind": "entity",
+   "type": "PHONE",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g051": {
+   "case_id": "ts-human-llm-01-t1-e1",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g052": {
+   "case_id": "ts-ai-llm-11-t1-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g053": {
+   "case_id": "ts-ai-llm-25-t0-e1",
+   "kind": "entity",
+   "type": "PASSPORT",
+   "expected": "true_pii",
+   "category": "sensitive"
+  },
+  "g054": {
+   "case_id": "ts-human-llm-02-t1-e4",
+   "kind": "entity",
+   "type": "DATE_OF_BIRTH",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g055": {
+   "case_id": "ts-ai-support-29-t0-e1",
+   "kind": "entity",
+   "type": "NATIONAL_ID",
+   "expected": "uncertain",
+   "category": "ambiguous"
+  },
+  "g056": {
+   "case_id": "ts-ai-llm-20-t0-e1",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g057": {
+   "case_id": "ts-human-support-03-t0-e2",
+   "kind": "entity",
+   "type": "BANK_ACCOUNT",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g058": {
+   "case_id": "ts-ai-support-27-t0-e2",
+   "kind": "entity",
+   "type": "BANK_ACCOUNT",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g059": {
+   "case_id": "ts-ai-llm-11-t1-e4",
+   "kind": "entity",
+   "type": "BANK_ACCOUNT",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g060": {
+   "case_id": "ts-human-llm-09-t0-c2",
+   "kind": "rejected",
+   "type": "NATIONAL_ID",
+   "expected": "uncertain",
+   "category": "ambiguous"
+  },
+  "g061": {
+   "case_id": "ts-ai-support-24-t2-c1",
+   "kind": "rejected",
+   "type": "PASSPORT",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g062": {
+   "case_id": "ts-ai-support-12-t0-c1",
+   "kind": "rejected",
+   "type": "ADDRESS",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g063": {
+   "case_id": "ts-human-llm-06-t1-e6",
+   "kind": "entity",
+   "type": "BANK_ACCOUNT",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g064": {
+   "case_id": "ts-ai-support-25-t0-e1",
+   "kind": "entity",
+   "type": "PHONE",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g065": {
+   "case_id": "ts-human-support-02-t1-c1",
+   "kind": "rejected",
+   "type": "ADDRESS",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g066": {
+   "case_id": "ts-ai-llm-08-t1-c1",
+   "kind": "rejected",
+   "type": "ADDRESS",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g067": {
+   "case_id": "ts-ai-llm-08-t0-c8",
+   "kind": "rejected",
+   "type": "BANK_ACCOUNT",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g068": {
+   "case_id": "ts-human-support-05-t0-c1",
+   "kind": "rejected",
+   "type": "PERSON",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g069": {
+   "case_id": "ts-ai-llm-01-t1-e4",
+   "kind": "entity",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g070": {
+   "case_id": "ts-human-llm-10-t3-e1",
+   "kind": "entity",
+   "type": "PHONE",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g071": {
+   "case_id": "ts-ai-llm-23-t0-e4",
+   "kind": "entity",
+   "type": "PAYMENT_CARD",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g072": {
+   "case_id": "ts-ai-support-12-t1-e2",
+   "kind": "entity",
+   "type": "PHONE",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g073": {
+   "case_id": "ts-ai-llm-06-t1-e4",
+   "kind": "entity",
+   "type": "PHONE",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g074": {
+   "case_id": "ts-ai-llm-09-t0-c1",
+   "kind": "rejected",
+   "type": "NATIONAL_ID",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g075": {
+   "case_id": "ts-ai-llm-19-t0-e3",
+   "kind": "entity",
+   "type": "NATIONAL_ID",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g076": {
+   "case_id": "ts-ai-support-08-t0-c2",
+   "kind": "rejected",
+   "type": "OMS",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g077": {
+   "case_id": "ts-human-support-05-t0-c2",
+   "kind": "rejected",
+   "type": "PASSPORT",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g078": {
+   "case_id": "ts-human-llm-06-t0-e6",
+   "kind": "entity",
+   "type": "BANK_ACCOUNT",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g079": {
+   "case_id": "ts-ai-llm-12-t0-e4",
+   "kind": "entity",
+   "type": "PASSPORT",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g080": {
+   "case_id": "ts-human-support-07-t2-e1",
+   "kind": "entity",
+   "type": "PAYMENT_CARD",
+   "expected": "true_pii",
+   "category": "sensitive"
+  },
+  "g081": {
+   "case_id": "ts-ai-support-09-t0-c2",
+   "kind": "rejected",
+   "type": "DRIVER_LICENSE",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g082": {
+   "case_id": "ts-human-support-07-t2-c1",
+   "kind": "rejected",
+   "type": "PHONE",
+   "expected": "missed_pii",
+   "category": "pii"
+  },
+  "g083": {
+   "case_id": "ts-ai-llm-25-t0-c3",
+   "kind": "rejected",
+   "type": "BANK_ACCOUNT",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g084": {
+   "case_id": "ts-ai-support-06-t1-c1",
+   "kind": "rejected",
+   "type": "DRIVER_LICENSE",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g085": {
+   "case_id": "ts-ai-llm-19-t1-e1",
+   "kind": "entity",
+   "type": "NATIONAL_ID",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g086": {
+   "case_id": "ts-ai-support-08-t1-e2",
+   "kind": "entity",
+   "type": "PAYMENT_CARD",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g087": {
+   "case_id": "ts-human-support-06-t3-e1",
+   "kind": "entity",
+   "type": "EMAIL",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g088": {
+   "case_id": "ts-ai-llm-17-t1-c4",
+   "kind": "rejected",
+   "type": "DATE_OF_BIRTH",
+   "expected": "missed_pii",
+   "category": "pii"
+  },
+  "g089": {
+   "case_id": "ts-human-support-09-t2-e1",
+   "kind": "entity",
+   "type": "BIRTH_CERTIFICATE",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g090": {
+   "case_id": "ts-ai-llm-20-t1-e3",
+   "kind": "entity",
+   "type": "PHONE",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g091": {
+   "case_id": "ts-ai-llm-21-t1-e4",
+   "kind": "entity",
+   "type": "PASSPORT",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g092": {
+   "case_id": "ts-human-llm-02-t0-e3",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g093": {
+   "case_id": "ts-human-support-10-t2-e1",
+   "kind": "entity",
+   "type": "EMAIL",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g094": {
+   "case_id": "ts-human-support-09-t0-c1",
+   "kind": "rejected",
+   "type": "BIRTH_CERTIFICATE",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g095": {
+   "case_id": "ts-ai-llm-13-t0-c3",
+   "kind": "rejected",
+   "type": "PAYMENT_CARD",
+   "expected": "missed_pii",
+   "category": "sensitive"
+  },
+  "g096": {
+   "case_id": "ts-human-llm-08-t0-e1",
+   "kind": "entity",
+   "type": "NATIONAL_ID",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g097": {
+   "case_id": "ts-ai-llm-14-t1-e1",
+   "kind": "entity",
+   "type": "EMAIL",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g098": {
+   "case_id": "ts-ai-llm-28-t0-e1",
+   "kind": "entity",
+   "type": "BANK_ACCOUNT",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g099": {
+   "case_id": "ts-human-llm-03-t1-e5",
+   "kind": "entity",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g100": {
+   "case_id": "ts-human-support-03-t3-c5",
+   "kind": "rejected",
+   "type": "PASSPORT",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g101": {
+   "case_id": "ts-ai-support-17-t1-e1",
+   "kind": "entity",
+   "type": "ADDRESS",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g102": {
+   "case_id": "ts-ai-support-05-t0-c3",
+   "kind": "rejected",
+   "type": "ADDRESS",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g103": {
+   "case_id": "ts-ai-llm-20-t1-e4",
+   "kind": "entity",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g104": {
+   "case_id": "ts-human-llm-02-t0-e6",
+   "kind": "entity",
+   "type": "PASSPORT",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g105": {
+   "case_id": "ts-ai-llm-16-t0-c9",
+   "kind": "rejected",
+   "type": "PAYMENT_CARD",
+   "expected": "missed_pii",
+   "category": "pii"
+  },
+  "g106": {
+   "case_id": "ts-human-support-03-t0-c5",
+   "kind": "rejected",
+   "type": "PASSPORT",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g107": {
+   "case_id": "ts-ai-support-08-t0-e2",
+   "kind": "entity",
+   "type": "BANK_ACCOUNT",
+   "expected": "true_pii",
+   "category": "sensitive"
+  },
+  "g108": {
+   "case_id": "ts-human-llm-05-t0-c1",
+   "kind": "rejected",
+   "type": "BANK_ACCOUNT",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g109": {
+   "case_id": "ts-ai-llm-30-t0-e2",
+   "kind": "entity",
+   "type": "EMAIL",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g110": {
+   "case_id": "ts-human-llm-03-t1-e4",
+   "kind": "entity",
+   "type": "PHONE",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g111": {
+   "case_id": "ts-human-support-02-t2-e3",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g112": {
+   "case_id": "ts-ai-llm-29-t0-c1",
+   "kind": "rejected",
+   "type": "PERSON",
+   "expected": "no_issue",
+   "category": "none"
+  },
+  "g113": {
+   "case_id": "ts-human-support-08-t0-e1",
+   "kind": "entity",
+   "type": "EMAIL",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g114": {
+   "case_id": "ts-human-support-02-t4-e3",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g115": {
+   "case_id": "ts-human-llm-06-t0-e5",
+   "kind": "entity",
+   "type": "NATIONAL_ID",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g116": {
+   "case_id": "ts-ai-support-27-t0-e1",
+   "kind": "entity",
+   "type": "PAYMENT_CARD",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g117": {
+   "case_id": "ts-ai-llm-11-t0-e6",
+   "kind": "entity",
+   "type": "BANK_ACCOUNT",
+   "expected": "false_positive",
+   "category": "none"
+  },
+  "g118": {
+   "case_id": "ts-ai-llm-04-t0-e2",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g119": {
+   "case_id": "ts-human-llm-01-t0-e1",
+   "kind": "entity",
+   "type": "PERSON",
+   "expected": "true_pii",
+   "category": "pii"
+  },
+  "g120": {
+   "case_id": "ts-ai-support-25-t0-e3",
+   "kind": "entity",
+   "type": "ADDRESS",
+   "expected": "false_positive",
+   "category": "none"
+  }
+ }
+}

@@ -1,0 +1,254 @@
+{
+  "pii-bench, domain": {
+    "профиль": {
+      "strict": 0.869,
+      "exact": 0.869,
+      "partial": 0.8782,
+      "type": 0.8873,
+      "type_f2": 0.9491,
+      "char_recall": 0.9903,
+      "char_precision": 0.8443,
+      "gold": 633
+    },
+    "профиль, части склеены": {
+      "strict": 0.8669,
+      "exact": 0.8669,
+      "partial": 0.8796,
+      "type": 0.8924,
+      "type_f2": 0.9514,
+      "char_recall": 0.9903,
+      "char_precision": 0.8443,
+      "gold": 633
+    },
+    "все ПДн": {
+      "strict": 0.8183,
+      "exact": 0.8647,
+      "partial": 0.874,
+      "type": 0.8355,
+      "type_f2": 0.8863,
+      "char_recall": 0.9704,
+      "char_precision": 0.8894,
+      "gold": 682
+    },
+    "все ПДн, грубые классы, части склеены": {
+      "strict": 0.8683,
+      "exact": 0.8683,
+      "partial": 0.8818,
+      "type": 0.8953,
+      "type_f2": 0.9423,
+      "char_recall": 0.9704,
+      "char_precision": 0.8893,
+      "gold": 679
+    }
+  },
+  "pii-bench, entity": {
+    "профиль": {
+      "strict": 0.803,
+      "exact": 0.809,
+      "partial": 0.8194,
+      "type": 0.8224,
+      "type_f2": 0.9123,
+      "char_recall": 0.9821,
+      "char_precision": 0.7459,
+      "gold": 560
+    },
+    "профиль, части склеены": {
+      "strict": 0.7997,
+      "exact": 0.8057,
+      "partial": 0.82,
+      "type": 0.8267,
+      "type_f2": 0.9144,
+      "char_recall": 0.9821,
+      "char_precision": 0.7459,
+      "gold": 560
+    },
+    "все ПДн": {
+      "strict": 0.6557,
+      "exact": 0.83,
+      "partial": 0.8452,
+      "type": 0.6715,
+      "type_f2": 0.6973,
+      "char_recall": 0.7495,
+      "char_precision": 0.9199,
+      "gold": 770
+    },
+    "все ПДн, грубые классы, части склеены": {
+      "strict": 0.8269,
+      "exact": 0.8381,
+      "partial": 0.8587,
+      "type": 0.8667,
+      "type_f2": 0.8887,
+      "char_recall": 0.7495,
+      "char_precision": 0.9199,
+      "gold": 770
+    }
+  },
+  "redmadrobot": {
+    "профиль": {
+      "strict": 0.2599,
+      "exact": 0.3325,
+      "partial": 0.4755,
+      "type": 0.5248,
+      "type_f2": 0.4955,
+      "char_recall": 0.7489,
+      "char_precision": 0.6698,
+      "gold": 4565
+    },
+    "профиль, части склеены": {
+      "strict": 0.4367,
+      "exact": 0.5162,
+      "partial": 0.6049,
+      "type": 0.5914,
+      "type_f2": 0.5952,
+      "char_recall": 0.7492,
+      "char_precision": 0.6736,
+      "gold": 3568
+    },
+    "все ПДн": {
+      "strict": 0.2435,
+      "exact": 0.34,
+      "partial": 0.474,
+      "type": 0.4918,
+      "type_f2": 0.4735,
+      "char_recall": 0.7169,
+      "char_precision": 0.6481,
+      "gold": 4720
+    },
+    "все ПДн, грубые классы, части склеены": {
+      "strict": 0.481,
+      "exact": 0.5064,
+      "partial": 0.5891,
+      "type": 0.6421,
+      "type_f2": 0.6483,
+      "char_recall": 0.7175,
+      "char_precision": 0.6516,
+      "gold": 3720
+    }
+  },
+  "свои сценарии": {
+    "профиль": {
+      "strict": 0.5,
+      "exact": 0.5179,
+      "partial": 0.5446,
+      "type": 0.5268,
+      "type_f2": 0.6441,
+      "char_recall": 0.6833,
+      "char_precision": 0.5111,
+      "gold": 78
+    },
+    "профиль, части склеены": {
+      "strict": 0.5022,
+      "exact": 0.5202,
+      "partial": 0.5471,
+      "type": 0.5291,
+      "type_f2": 0.6455,
+      "char_recall": 0.6833,
+      "char_precision": 0.5111,
+      "gold": 78
+    },
+    "все ПДн": {
+      "strict": 0.4498,
+      "exact": 0.5301,
+      "partial": 0.5703,
+      "type": 0.4739,
+      "type_f2": 0.5433,
+      "char_recall": 0.6908,
+      "char_precision": 0.6094,
+      "gold": 98
+    },
+    "все ПДн, грубые классы, части склеены": {
+      "strict": 0.5182,
+      "exact": 0.5344,
+      "partial": 0.5749,
+      "type": 0.5749,
+      "type_f2": 0.6562,
+      "char_recall": 0.6908,
+      "char_precision": 0.6094,
+      "gold": 98
+    }
+  },
+  "hidden-v1": {
+    "профиль": {
+      "strict": 0.6027,
+      "exact": 0.6301,
+      "partial": 0.6575,
+      "type": 0.6575,
+      "type_f2": 0.6742,
+      "char_recall": 0.814,
+      "char_precision": 0.7241,
+      "gold": 35
+    },
+    "профиль, части склеены": {
+      "strict": 0.6027,
+      "exact": 0.6301,
+      "partial": 0.6575,
+      "type": 0.6575,
+      "type_f2": 0.6742,
+      "char_recall": 0.814,
+      "char_precision": 0.7241,
+      "gold": 35
+    },
+    "все ПДн": {
+      "strict": 0.4889,
+      "exact": 0.5556,
+      "partial": 0.5889,
+      "type": 0.5333,
+      "type_f2": 0.6154,
+      "char_recall": 0.8863,
+      "char_precision": 0.5893,
+      "gold": 35
+    },
+    "все ПДн, грубые классы, части склеены": {
+      "strict": 0.5169,
+      "exact": 0.5618,
+      "partial": 0.5955,
+      "type": 0.5618,
+      "type_f2": 0.6443,
+      "char_recall": 0.8863,
+      "char_precision": 0.5893,
+      "gold": 35
+    }
+  },
+  "test-v1": {
+    "профиль": {
+      "strict": 0.729,
+      "exact": 0.7548,
+      "partial": 0.7677,
+      "type": 0.7548,
+      "type_f2": 0.8114,
+      "char_recall": 0.8703,
+      "char_precision": 0.755,
+      "gold": 137
+    },
+    "профиль, части склеены": {
+      "strict": 0.7427,
+      "exact": 0.7687,
+      "partial": 0.7785,
+      "type": 0.7622,
+      "type_f2": 0.8182,
+      "char_recall": 0.8699,
+      "char_precision": 0.755,
+      "gold": 136
+    },
+    "все ПДн": {
+      "strict": 0.6494,
+      "exact": 0.7414,
+      "partial": 0.7557,
+      "type": 0.6724,
+      "type_f2": 0.7249,
+      "char_recall": 0.8519,
+      "char_precision": 0.7658,
+      "gold": 153
+    },
+    "все ПДн, грубые классы, части склеены": {
+      "strict": 0.7403,
+      "exact": 0.7701,
+      "partial": 0.7821,
+      "type": 0.7642,
+      "type_f2": 0.8122,
+      "char_recall": 0.8516,
+      "char_precision": 0.7659,
+      "gold": 151
+    }
+  }
+}

@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
 from backend.agent.cases import Case
-from backend.schemas import DetectionLog
+from backend.schemas import DetectionLog, type_family
 from evaluation.pii_bench import GoldSpan
 
 
@@ -40,7 +40,8 @@ class DetectorReport:
 
 
 def score_detector(records: list[tuple[DetectionLog, tuple[GoldSpan, ...]]]) -> DetectorReport:
-    """Совпадение — пересечение спанов в одной реплике при совпадающем типе.
+    """Совпадение — пересечение спанов в одной реплике при совпадающем типе (по семейству:
+    INN и SNILS детектора v5 — это NATIONAL_ID эталона).
 
     Пересекающиеся сущности детектора («Анна», «Анна Иванова») засчитываются одной
     находкой на эталонный спан; лишние сущности без эталона — FP.
@@ -57,7 +58,7 @@ def score_detector(records: list[tuple[DetectionLog, tuple[GoldSpan, ...]]]) -> 
             hits = [
                 e
                 for e in log.entities
-                if e.type == g.detector_type and _overlap(e.turn, e.start, e.end, g)
+                if type_family(e.type) == g.detector_type and _overlap(e.turn, e.start, e.end, g)
             ]
             if hits:
                 score.tp += 1
@@ -66,7 +67,7 @@ def score_detector(records: list[tuple[DetectionLog, tuple[GoldSpan, ...]]]) -> 
                 score.fn += 1
         for e in log.entities:
             if not any(_overlap(e.turn, e.start, e.end, g) for g in positives):
-                report.by_type[e.type].fp += 1
+                report.by_type[type_family(e.type)].fp += 1
     return report
 
 

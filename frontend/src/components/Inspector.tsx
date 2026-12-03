@@ -1,7 +1,14 @@
 import { ArrowClockwise, Sparkle } from "@phosphor-icons/react";
 import { useState } from "react";
 import { api, ApiError, type Citation, type Finding, type SessionDetail } from "../api";
-import { caps, CATEGORY, KIND, KIND_TONE, REASON, REC_KIND, rub, VERDICT } from "../labels";
+import { caps, CATEGORY, KIND, KIND_TONE, LOW_CONFIDENCE, REASON, REC_KIND, rub, VERDICT } from "../labels";
+
+const SOURCE: Record<string, string> = {
+  live: "Разобрано в сервисе",
+  demo: "Из сохраненного прогона",
+  fail_open: "Сбой агента: «Объяснить» запустит разбор заново",
+};
+const SOURCE_TONE: Record<string, string | undefined> = { live: "blue", fail_open: "warn" };
 
 interface Props {
   session: SessionDetail;
@@ -63,6 +70,9 @@ export function Inspector({ session, finding, onResult, onCite }: Props) {
   const result = finding.result;
   const answer = result?.answer ?? null;
   const failOpen = answer?.evidence.some((e) => e.includes("fail-open")) ?? false;
+  // «Не уверен» и сбой уже просят человека; здесь — уверенный по форме ответ с низкой уверенностью
+  const lowConfidence =
+    answer !== null && !failOpen && result?.verdict !== "uncertain" && answer.confidence < LOW_CONFIDENCE;
 
   const run = async (force: boolean) => {
     setBusy(true);
@@ -142,6 +152,13 @@ export function Inspector({ session, finding, onResult, onCite }: Props) {
                   Агент не ответил, поэтому решение детектора не меняется и находка уходит человеку.
                 </p>
               )}
+              {lowConfidence && (
+                <p className="notice" style={{ marginTop: 10 }}>
+                  {`Низкая уверенность агента: ${answer.confidence.toLocaleString("ru-RU", { maximumFractionDigits: 2 })}. `}
+                  Проверьте решение по переписке: при уверенности ниже{" "}
+                  {LOW_CONFIDENCE.toLocaleString("ru-RU")} агент ошибается чаще.
+                </p>
+              )}
               <p className="explanation">
                 {answer
                   ? answer.explanation
@@ -188,8 +205,8 @@ export function Inspector({ session, finding, onResult, onCite }: Props) {
             )}
 
             <div className="meta">
-              <span className="tag" data-tone={result.source === "live" ? "blue" : undefined}>
-                {result.source === "live" ? "Разобрано в сервисе" : "Из сохраненного прогона"}
+              <span className="tag" data-tone={SOURCE_TONE[result.source]}>
+                {SOURCE[result.source]}
               </span>
               {result.model && <span className="tag mono">{result.model}</span>}
               {result.cost_usd > 0 && (

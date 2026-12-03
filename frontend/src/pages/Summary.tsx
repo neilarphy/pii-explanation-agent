@@ -5,6 +5,16 @@ import { api, ApiError, type Summary } from "../api";
 import { useCrumbs } from "../App";
 import { datasetName, REC_KIND } from "../labels";
 
+/** Текст сводки уже пришел с ответом API: сохраняем его сами, ссылка на .md не передала бы токен. */
+function saveMarkdown(summary: Summary) {
+  const url = URL.createObjectURL(new Blob([summary.markdown], { type: "text/markdown;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `summary-${summary.id}.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function SummaryPage() {
   useCrumbs([{ label: "Разбор срабатываний" }, { label: "Сводка для детектора" }]);
   const [datasets, setDatasets] = useState<{ name: string; sessions: number }[]>([]);
@@ -61,9 +71,9 @@ export function SummaryPage() {
             {busy ? "Собираю" : "Собрать сводку"}
           </button>
           {summary && (
-            <a className="btn" style={{ height: 44 }} href={`/api/summary/${summary.id}.md`} download>
+            <button className="btn" style={{ height: 44 }} onClick={() => saveMarkdown(summary)}>
               <DownloadSimple size={16} /> Скачать задачу .md
-            </a>
+            </button>
           )}
         </div>
         {error && (
