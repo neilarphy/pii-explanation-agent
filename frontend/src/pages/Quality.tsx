@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { api, ApiError, type MetricChart, type Metrics } from "../api";
+import {
+  api,
+  ApiError,
+  type BarChartData,
+  type DumbbellData,
+  type LineChartData,
+  type MetricChart,
+  type Metrics,
+} from "../api";
 import { useCrumbs } from "../App";
 
 const STATUS = {
@@ -30,10 +38,20 @@ export function QualityPage() {
           )}
         </div>
         <p className="muted" style={{ margin: 0, maxWidth: "76ch" }}>
-          Итог — один прогон замороженного агента на отложенном наборе test-v1, рядом цифры разработки на детекторе
-          v5. «С оговоркой» значит, что цифру стоит читать вместе с пояснением: например, ее ставит LLM-судья, которого
-          сверили с людьми только по вердикту.
+          Итог — один прогон замороженного агента на отложенном наборе test-v1. Наведите на точку или столбик, чтобы
+          увидеть доли в штуках; все цифры с пояснениями — внизу страницы.
         </p>
+        {metrics?.headline && (
+          <div className="kpi-row">
+            {metrics.headline.map((k) => (
+              <div className="kpi" key={k.label}>
+                <div className="kpi-value">{k.value}</div>
+                <div className="kpi-label">{k.label}</div>
+                <div className="kpi-detail">{k.detail}</div>
+              </div>
+            ))}
+          </div>
+        )}
         {error && (
           <p className="notice error" style={{ marginTop: 14 }}>
             {error}
@@ -43,57 +61,87 @@ export function QualityPage() {
       {metrics?.charts && metrics.charts.length > 0 && (
         <div className="chart-grid">
           {metrics.charts.map((c) => (
-            <BarChart chart={c} key={c.title} />
+            <ChartCard chart={c} key={c.title} />
           ))}
         </div>
       )}
-      {metrics?.groups.map((g) => (
-        <section className="card" key={g.title}>
-          <div className="card-head" style={{ marginBottom: 4 }}>
-            <h2>{g.title}</h2>
-          </div>
-          <p className="muted" style={{ margin: "0 0 16px", maxWidth: "76ch" }}>
-            {g.note}
-          </p>
-          <div className="q-grid">
-            {g.items.map((m) => (
-              <div className="q-item" data-status={m.status} key={m.label}>
-                <div className="q-value">{m.value}</div>
-                <div className="q-label">{m.label}</div>
-                {m.detail && <div className="q-detail">{m.detail}</div>}
-                <div className="q-foot">
-                  <span className="tag">{STATUS[m.status]}</span>
-                  <span className="tag mono">{m.source}</span>
-                </div>
+      {metrics && metrics.groups.length > 0 && (
+        <details className="card q-all">
+          <summary>
+            <h2>Все цифры с пояснениями и источниками</h2>
+          </summary>
+          {metrics.groups.map((g) => (
+            <section className="q-group" key={g.title}>
+              <h3>{g.title}</h3>
+              <p className="muted" style={{ margin: "0 0 14px", maxWidth: "76ch" }}>
+                {g.note}
+              </p>
+              <div className="q-grid">
+                {g.items.map((m) => (
+                  <div className="q-item" data-status={m.status} key={m.label}>
+                    <div className="q-value">{m.value}</div>
+                    <div className="q-label">{m.label}</div>
+                    {m.detail && <div className="q-detail">{m.detail}</div>}
+                    <div className="q-foot">
+                      <span className="tag">{STATUS[m.status]}</span>
+                      <span className="tag mono">{m.source}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
-      ))}
+            </section>
+          ))}
+        </details>
+      )}
     </main>
   );
 }
 
-/** Горизонтальные столбики от нуля: строка — вариант или набор, столбик — серия. Агент — цветом бренда. */
-function BarChart({ chart }: { chart: MetricChart }) {
-  const legend = chart.series.length > 1;
+function ChartCard({ chart }: { chart: MetricChart }) {
+  const wide = chart.wide || chart.kind === "line" || chart.kind === "dumbbell";
   return (
-    <section className={legend ? "card chart-card wide" : "card chart-card"}>
+    <section className={wide ? "card chart-card wide" : "card chart-card"}>
       <div className="card-head" style={{ marginBottom: 4 }}>
         <h2>{chart.title}</h2>
       </div>
-      <p className="muted" style={{ margin: "0 0 14px", maxWidth: "76ch" }}>
+      <p className="muted" style={{ margin: "0 0 14px", maxWidth: "90ch" }}>
         {chart.note}
       </p>
-      {legend && (
-        <div className="chart-legend">
-          {chart.series.map((name, i) => (
-            <span key={name}>
-              <i className={i === chart.series.length - 1 ? "sw main" : "sw"} />
-              {name}
-            </span>
-          ))}
-        </div>
+      {chart.kind === "line" ? (
+        <LineChart chart={chart} />
+      ) : chart.kind === "dumbbell" ? (
+        <Dumbbell chart={chart} />
+      ) : (
+        <BarChart chart={chart} />
+      )}
+      <div className="q-foot">
+        <span className="tag mono">{chart.source}</span>
+      </div>
+    </section>
+  );
+}
+
+function Legend({ items }: { items: { name: string; className: string }[] }) {
+  return (
+    <div className="chart-legend">
+      {items.map((it) => (
+        <span key={it.name}>
+          <i className={`sw ${it.className}`} />
+          {it.name}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Горизонтальные столбики от нуля: строка — вариант или набор, столбик — серия. Агент — цветом бренда. */
+function BarChart({ chart }: { chart: BarChartData }) {
+  return (
+    <>
+      {chart.series.length > 1 && (
+        <Legend
+          items={chart.series.map((name, i) => ({ name, className: i === chart.series.length - 1 ? "main" : "" }))}
+        />
       )}
       <div className="chart-rows" role="table" aria-label={chart.title}>
         {chart.rows.map((r) => (
@@ -108,7 +156,7 @@ function BarChart({ chart }: { chart: MetricChart }) {
                   className="chart-bar"
                   role="cell"
                   key={i}
-                  title={`${chart.series[i] ?? ""}: ${b.text}, ${b.detail}`}
+                  title={[chart.series[i], b.text, b.detail].filter(Boolean).join(" · ")}
                 >
                   <div className="chart-track">
                     <div className={b.main ? "chart-fill main" : "chart-fill"} style={{ width: `${b.value}%` }} />
@@ -120,9 +168,133 @@ function BarChart({ chart }: { chart: MetricChart }) {
           </div>
         ))}
       </div>
-      <div className="q-foot">
-        <span className="tag mono">{chart.source}</span>
+    </>
+  );
+}
+
+/** Линии по итерациям: ось Y от min до max (для линии ноль не обязателен), точки с подсказками. */
+function LineChart({ chart }: { chart: LineChartData }) {
+  const W = 900;
+  const H = 300;
+  const pad = { l: 56, r: 36, t: 24, b: 36 };
+  const inset = 34; // точки не прижаты к оси Y, подписи не налезают на деления
+  const xs = (i: number) => pad.l + inset + (i * (W - pad.l - inset - pad.r)) / (chart.x.length - 1);
+  const ys = (v: number) => pad.t + ((chart.max - v) * (H - pad.t - pad.b)) / (chart.max - chart.min);
+  const ticks: number[] = [];
+  for (let v = chart.min; v <= chart.max; v += 5) ticks.push(v);
+  return (
+    <>
+      <Legend
+        items={chart.series.map((s) => ({ name: s.name, className: `tone-${s.tone}${s.dashed ? " dashed" : ""}` }))}
+      />
+      <svg className="line-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={chart.title}>
+        {ticks.map((v) => (
+          <g key={v}>
+            <line className="grid" x1={pad.l} x2={W - pad.r} y1={ys(v)} y2={ys(v)} />
+            <text className="axis" x={pad.l - 10} y={ys(v) + 4} textAnchor="end">
+              {v} %
+            </text>
+          </g>
+        ))}
+        {chart.x.map((label, i) => (
+          <text className="axis" key={label} x={xs(i)} y={H - 10} textAnchor="middle">
+            {/^\d+$/.test(label) ? `итерация ${label}` : label}
+          </text>
+        ))}
+        {chart.series.map((s) => (
+          <g key={s.name} className={`tone-${s.tone}`}>
+            {s.points.length > 1 && (
+              <polyline
+                className={s.dashed ? "line dashed" : "line"}
+                points={s.points.map((p) => `${xs(p.x)},${ys(p.value)}`).join(" ")}
+              />
+            )}
+            {s.points.map((p) => (
+              <circle className="dot" key={p.x} cx={xs(p.x)} cy={ys(p.value)} r={s.points.length > 1 ? 6 : 8}>
+                <title>{`${s.name}, ${/^\d+$/.test(chart.x[p.x]) ? `итерация ${chart.x[p.x]}` : chart.x[p.x]}: ${p.text} · ${p.detail}`}</title>
+              </circle>
+            ))}
+          </g>
+        ))}
+        {chart.series.map((s) => {
+          // подписи только на концах линии: первая точка — снизу, последняя — сверху (у пунктира — снизу)
+          const first = s.points[0];
+          const last = s.points[s.points.length - 1];
+          if (!first) return null;
+          return (
+            <g key={`${s.name}-labels`}>
+              {s.points.length > 1 && (
+                <text className="point-label" x={xs(first.x)} y={ys(first.value) + 24} textAnchor="middle">
+                  {first.text}
+                </text>
+              )}
+              <text
+                className="point-label"
+                x={xs(last.x)}
+                y={s.dashed ? ys(last.value) + 24 : ys(last.value) - 14}
+                textAnchor="middle"
+              >
+                {last.text}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </>
+  );
+}
+
+/** Две точки на участника: без агента (серая) и с агентом (синяя); справа — разница в п. п. */
+function Dumbbell({ chart }: { chart: DumbbellData }) {
+  const pos = (v: number) => `${((v - chart.min) * 100) / (chart.max - chart.min)}%`;
+  const ticks: number[] = [];
+  for (let v = chart.min; v <= chart.max; v += 10) ticks.push(v);
+  return (
+    <>
+      <Legend
+        items={[
+          { name: chart.series[0], className: "muted" },
+          { name: chart.series[1], className: "main" },
+        ]}
+      />
+      <div className="db-rows" role="table" aria-label={chart.title}>
+        {chart.rows.map((r) => {
+          const lo = Math.min(r.a, r.b);
+          const hi = Math.max(r.a, r.b);
+          const dir = r.b > r.a ? "up" : r.b < r.a ? "down" : "same";
+          return (
+            <div
+              className={r.main ? "db-row main" : "db-row"}
+              role="row"
+              key={r.label}
+              title={`${r.label}: ${r.aText} → ${r.bText} · ${r.detail}`}
+            >
+              <span className="db-label" role="rowheader">
+                {r.label}
+              </span>
+              <div className="db-track" role="cell">
+                <div className={`db-seg ${dir}`} style={{ left: pos(lo), width: `calc(${pos(hi)} - ${pos(lo)})` }} />
+                <i className="db-dot a" style={{ left: pos(r.a) }} />
+                <i className="db-dot b" style={{ left: pos(r.b) }} />
+              </div>
+              <span className={`db-delta ${dir}`} role="cell">
+                {r.delta}
+              </span>
+            </div>
+          );
+        })}
+        <div className="db-row axis" aria-hidden="true">
+          <span />
+          <div className="db-axis">
+            {ticks.map((v) => (
+              <span key={v} style={{ left: pos(v) }}>
+                {v} %
+              </span>
+            ))}
+          </div>
+          <span />
+        </div>
       </div>
-    </section>
+    </>
   );
 }
