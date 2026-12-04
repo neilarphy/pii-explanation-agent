@@ -7,7 +7,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, create_engine
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
@@ -67,7 +67,10 @@ class SummaryRow(Base):
 def make_engine(url: str) -> Engine:
     if url.startswith("sqlite"):
         # один файл и потоки FastAPI: соединение не привязываем к потоку
-        return create_engine(url, connect_args={"check_same_thread": False})
+        engine = create_engine(url, connect_args={"check_same_thread": False})
+        # SQLite по умолчанию не проверяет внешние ключи; включаем, чтобы вести себя как PostgreSQL
+        event.listen(engine, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
+        return engine
     return create_engine(url, pool_pre_ping=True)
 
 

@@ -238,3 +238,23 @@ def test_service_llm_client_gets_timeout_and_token_cap(monkeypatch):
     llm.chat_from_env("m")([{"role": "user", "content": "x"}], None)
     assert "timeout" not in made and "max_retries" not in made
     assert "max_tokens" not in made["create"]
+
+
+def test_bulk_load_inserts_sessions_before_answers(tmp_path):
+    """Как load_demo: много сессий с ответами в одной транзакции. Внешние ключи проверяются."""
+    from backend.agent.cases import build_cases
+    from backend.api import store
+    from backend.api.db import AnswerRow, SessionRow, init_db, make_engine
+    from backend.schemas import DetectionLog, Session
+
+    body = _body()
+    make_db = init_db(make_engine(f"sqlite:///{tmp_path / 'db.sqlite'}"))
+    with make_db() as db:
+        for i in range(3):
+            session = Session.model_validate({**body["session"], "id": f"s{i}"})
+            log = DetectionLog.model_validate(body["log"])
+            store.add_session(db, "demo", session, log)
+            case = build_cases(log, session)[0]
+            store.add_answer(db, session.id, case, None, source="demo", model="fake")
+        db.commit()
+        assert db.query(SessionRow).count() == 3 and db.query(AnswerRow).count() == 3
