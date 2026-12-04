@@ -32,6 +32,9 @@ def add_session(db: Db, dataset: str, session: Session, log: DetectionLog) -> Se
         case_types=dict(Counter(c.type for c in cases)),
     )
     db.merge(row)
+    # связи между таблицами в ORM нет, порядок вставки не гарантирован: сессия должна
+    # попасть в базу раньше ответов, иначе PostgreSQL отклонит их по внешнему ключу
+    db.flush()
     return row
 
 
