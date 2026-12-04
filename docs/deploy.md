@@ -18,10 +18,11 @@ Caddy. Caddy берет HTTPS-сертификат Let's Encrypt, закрыва
 # 1. код — ветка main
 git clone https://github.com/neilarphy/pii-explanation-agent.git && cd pii-explanation-agent
 
-# 2. логи детектора для демо: в git их нет, копируем с машины, где их считали
-#    (с локальной машины, из корня репозитория)
-scp runs/detector/{scenarios-v1,ambiguous-v1,hidden-v1,pii-bench,redmadrobot}.jsonl \
-    user@server:pii-explanation-agent/runs/detector/
+# 2. логи детектора v5 для демо (~80 МБ): в git их нет, копируем с машины, где их считали
+#    (с локальной машины, из корня репозитория); ответы агента уже в git: runs/final, runs/v5-dev
+ssh user@server mkdir -p pii-explanation-agent/runs/detector-v5
+scp runs/detector-v5/{test-v1,scenarios-v1,ambiguous-v1,hidden-v1,pii-bench,redmadrobot}.jsonl \
+    user@server:pii-explanation-agent/runs/detector-v5/
 
 # 3. настройки
 cp .env.example .env

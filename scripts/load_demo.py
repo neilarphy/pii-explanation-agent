@@ -3,10 +3,13 @@
     uv run python -m scripts.load_demo --reset   # база заново
     uv run python -m scripts.load_demo           # дозагрузка: новые сессии и ответы, живые разборы целы
 
-Наборы: свои сценарии, спорные, hidden-v1 — целиком; pii-bench и redmadrobot — только сессии, по которым
-есть ответы агента (иначе тысячи неразобранных текстов). Ответы — основной агент (qwen3.8-27b, харнесс):
-выборка pii-bench и redmadrobot из итерации 7 — промпт v1, сценарии и спорные из 7b — v2, плюс доразбор итерации 10 (scripts.fill_demo, runs/iter10-fill); находки
-без ответа разбираются в сервисе кнопкой «Объясни».
+Логи детектора v5 и ответы замороженного агента (тег agent-final, qwen3.8-27b, харнесс, промпт v2):
+test-v1 — единственный прогон по протоколу (runs/final), остальные наборы — dev на v5 (runs/v5-dev).
+test-v1, свои сценарии, спорные и hidden-v1 — целиком; pii-bench и redmadrobot — только сессии выборки
+оценки (до 60 находок на ожидаемый вердикт), иначе тысячи неразобранных текстов. Находки без ответа
+разбираются в сервисе кнопкой «Объяснить».
+
+Логи детектора (runs/detector-v5/) в git не лежат: их копируют на сервер, см. docs/deploy.md.
 """
 
 import argparse
@@ -22,31 +25,15 @@ from backend.api.app import Settings
 from backend.api.db import AnswerRow, Base, SessionRow, init_db, make_engine
 from backend.schemas import AgentAnswer, DetectionLog, Session
 
-# набор: (лог детектора, ответы агента или None, грузить только сессии с ответами)
+# набор: (лог детектора v5, ответы агента, грузить только сессии с ответами)
 DEMO = {
-    "scenarios": (
-        "runs/detector/scenarios-v1.jsonl",
-        "runs/iter7b-scenarios/qwen3.8-27b__harness.jsonl",
-        False,
-    ),
-    "ambiguous": (
-        "runs/detector/ambiguous-v1.jsonl",
-        "runs/iter7-ambiguous/qwen3.8-27b__harness.jsonl",
-        False,
-    ),
-    "hidden": ("runs/detector/hidden-v1.jsonl", None, False),
-    "pii-bench": (
-        "runs/detector/pii-bench.jsonl",
-        "runs/iter7-domain/qwen3.8-27b__harness.jsonl",
-        True,
-    ),
-    "redmadrobot": (
-        "runs/detector/redmadrobot.jsonl",
-        "runs/iter7-redmadrobot/qwen3.8-27b__harness.jsonl",
-        True,
-    ),
+    "test-v1": ("runs/detector-v5/test-v1.jsonl", "runs/final/test-v1.jsonl", False),
+    "scenarios": ("runs/detector-v5/scenarios-v1.jsonl", "runs/v5-dev/scenarios-v1.jsonl", False),
+    "ambiguous": ("runs/detector-v5/ambiguous-v1.jsonl", "runs/v5-dev/ambiguous-v1.jsonl", False),
+    "hidden": ("runs/detector-v5/hidden-v1.jsonl", "runs/v5-dev/hidden-v1.jsonl", False),
+    "pii-bench": ("runs/detector-v5/pii-bench.jsonl", "runs/v5-dev/pii-bench.jsonl", True),
+    "redmadrobot": ("runs/detector-v5/redmadrobot.jsonl", "runs/v5-dev/redmadrobot.jsonl", True),
 }
-FILL = Path("runs/iter10-fill")  # доразбор: <набор>.jsonl, тот же формат ответов
 
 
 def read_answers(path: Path) -> dict[str, dict]:
@@ -70,10 +57,9 @@ def main() -> int:
     for dataset, (logs, answers_path, only_answered) in DEMO.items():
         if args.only and dataset not in args.only:
             continue
-        answers = read_answers(Path(answers_path)) if answers_path else {}
-        sampled = set(answers)  # сессии отбираются по исходным ответам, доразбор их не расширяет
-        answers |= read_answers(FILL / f"{dataset}.jsonl")
-        model = "qwen3.8-27b"  # основной агент; промпт v1 в итерации 7, v2 в 7b и в доразборе
+        answers = read_answers(Path(answers_path))
+        sampled = set(answers)
+        model = "qwen3.8-27b"  # замороженный агент agent-final, промпт v2
         sessions = n_answers = 0
         with make_db() as db:
             # без --reset ничего не перезаписываем: ответ сервиса новее демо и должен остаться текущим

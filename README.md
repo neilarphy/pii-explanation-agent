@@ -82,7 +82,7 @@ uv run python -m scripts.load_demo --reset             # логи детекто
 ALLOW_NO_TOKEN=1 uv run uvicorn backend.api.app:app --port 8100   # локально без токена: http://localhost:8100, API: /api/docs
 ```
 
-Ответы агента для демо лежат в `runs/` в репозитории. Логи детектора (`runs/detector/`) в git не входят — это
+Ответы агента для демо лежат в `runs/` в репозитории. Логи детектора (`runs/detector-v5/`) в git не входят — это
 тексты датасетов: их дает `scripts/run_detector.py` (нужна GPU), на сервер их копируем готовыми.
 
 Для разработки фронта: `cd frontend && npm run dev` (http://localhost:5173, API проксируется на 8100).
