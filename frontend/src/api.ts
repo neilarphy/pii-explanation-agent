@@ -168,6 +168,7 @@ export interface LineChartData extends ChartBase {
 export interface DumbbellData extends ChartBase {
   kind: "dumbbell";
   series: [string, string]; // до и после
+  wideRight?: boolean; // справа длинная подпись вместо разницы
   min: number;
   max: number;
   rows: {

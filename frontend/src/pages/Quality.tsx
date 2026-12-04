@@ -257,7 +257,7 @@ function Dumbbell({ chart }: { chart: DumbbellData }) {
           { name: chart.series[1], className: "main" },
         ]}
       />
-      <div className="db-rows" role="table" aria-label={chart.title}>
+      <div className={chart.wideRight ? "db-rows wide-right" : "db-rows"} role="table" aria-label={chart.title}>
         {chart.rows.map((r) => {
           const lo = Math.min(r.a, r.b);
           const hi = Math.max(r.a, r.b);
@@ -277,7 +277,7 @@ function Dumbbell({ chart }: { chart: DumbbellData }) {
                 <i className="db-dot a" style={{ left: pos(r.a) }} />
                 <i className="db-dot b" style={{ left: pos(r.b) }} />
               </div>
-              <span className={`db-delta ${dir}`} role="cell">
+              <span className={chart.wideRight ? "db-delta extra" : `db-delta ${dir}`} role="cell">
                 {r.delta}
               </span>
             </div>
