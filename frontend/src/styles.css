@@ -1787,7 +1787,8 @@ pre.md {
   min-height: 22px;
 }
 
-.db-row.main {
+/* итоговая строка сверху отделена чертой; выделенная строка в середине — только жирным */
+.db-row.main:first-child {
   padding-bottom: 8px;
   margin-bottom: 4px;
   border-bottom: 1px solid var(--line);
@@ -1925,4 +1926,219 @@ pre.md {
 .chart-legend .sw.muted {
   background: var(--muted);
   border-radius: 50%;
+}
+
+.db-rows.wide-right .db-row {
+  grid-template-columns: 130px 1fr 130px;
+}
+
+.db-delta.extra {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.db-row.main .db-delta.extra {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* сводка: шапка с выбором набора, числа, адресаты, список проблем и markdown рядом */
+.sum-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sum-kpis {
+  margin-top: 0;
+}
+
+.kpi.tone-fp .kpi-value {
+  color: var(--v-fp);
+}
+
+.kpi.tone-missed .kpi-value {
+  color: var(--v-missed);
+}
+
+.chart-legend .sw.tone-fp {
+  background: var(--v-fp);
+}
+
+.chart-legend .sw.tone-missed {
+  background: var(--v-missed);
+}
+
+.chart-track.stack {
+  display: flex;
+  gap: 2px;
+  background: transparent;
+}
+
+.chart-track.stack .seg {
+  height: 100%;
+  border-radius: 4px;
+}
+
+.chart-track.stack .seg.fp {
+  background: var(--v-fp);
+}
+
+.chart-track.stack .seg.missed {
+  background: var(--v-missed);
+}
+
+.sum-target {
+  font: 12.5px/1.4 var(--mono);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.chart-label .sum-target {
+  font-weight: 500;
+}
+
+.sum-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.sum-md {
+  position: sticky;
+  top: 16px;
+}
+
+.sum-md pre.md {
+  max-height: calc(100vh - 260px);
+}
+
+.sum-list {
+  display: grid;
+}
+
+.sum-issue {
+  border-top: 1px solid var(--line);
+}
+
+.sum-issue:first-child {
+  border-top: 0;
+}
+
+.sum-issue summary {
+  display: grid;
+  grid-template-columns: 14px 40px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "caret count title tag"
+    ". . bar bar";
+  align-items: center;
+  gap: 4px 10px;
+  padding: 12px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.sum-issue summary::-webkit-details-marker {
+  display: none;
+}
+
+.sum-issue .caret {
+  grid-area: caret;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.sum-issue[open] .caret {
+  transform: rotate(90deg);
+}
+
+.sum-count {
+  grid-area: count;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.sum-count.fp {
+  color: var(--v-fp);
+}
+
+.sum-count.missed {
+  color: var(--v-missed);
+}
+
+.sum-title {
+  grid-area: title;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sum-what {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14.5px;
+}
+
+.sum-what .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.sum-what .dot.fp {
+  background: var(--v-fp);
+}
+
+.sum-what .dot.missed {
+  background: var(--v-missed);
+}
+
+.sum-issue summary .tag {
+  grid-area: tag;
+}
+
+.sum-bar {
+  grid-area: bar;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--block);
+  overflow: hidden;
+}
+
+.sum-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  opacity: 0.7;
+}
+
+.sum-bar i.fp {
+  background: var(--v-fp);
+}
+
+.sum-bar i.missed {
+  background: var(--v-missed);
+}
+
+.sum-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 0 14px 64px;
+}
+
+@media (max-width: 1100px) {
+  .sum-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sum-md {
+    position: static;
+  }
 }
