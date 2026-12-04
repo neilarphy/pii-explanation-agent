@@ -15,9 +15,8 @@ Caddy. Caddy берет HTTPS-сертификат Let's Encrypt, закрыва
 ## Первый запуск
 
 ```bash
-# 1. код — ветка с исправлениями сервиса (feat/final, после слияния PR #24 — main)
+# 1. код — ветка main
 git clone https://github.com/neilarphy/pii-explanation-agent.git && cd pii-explanation-agent
-git checkout feat/final
 
 # 2. логи детектора для демо: в git их нет, копируем с машины, где их считали
 #    (с локальной машины, из корня репозитория)
