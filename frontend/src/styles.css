@@ -1664,3 +1664,265 @@ pre.md {
     gap: 6px;
   }
 }
+
+/* главные числа над графиками */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.kpi {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: var(--r-block);
+  background: var(--block);
+}
+
+.kpi-value {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi:first-child .kpi-value {
+  color: var(--brand);
+}
+
+.kpi-label {
+  font-weight: 600;
+}
+
+.kpi-detail {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* серии линий: цвет и образец в легенде */
+.chart-legend .sw.tone-brand,
+.line-chart .tone-brand {
+  --c: var(--brand);
+}
+
+.chart-legend .sw.tone-cyan,
+.line-chart .tone-cyan {
+  --c: var(--t-cyan);
+}
+
+.chart-legend .sw.tone-amber,
+.line-chart .tone-amber {
+  --c: var(--t-amber);
+}
+
+.chart-legend .sw[class*="tone-"] {
+  background: var(--c);
+  border-radius: 50%;
+}
+
+.chart-legend .sw.dashed {
+  width: 18px;
+  height: 0;
+  border-radius: 0;
+  background: none;
+  border-top: 3px dashed var(--c);
+}
+
+.line-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.line-chart .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.line-chart .axis {
+  fill: var(--muted);
+  font-size: 13px;
+  font-family: var(--sans);
+}
+
+.line-chart .line {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.line-chart .line.dashed {
+  stroke-dasharray: 7 5;
+}
+
+.line-chart .dot {
+  fill: var(--c);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+
+.line-chart .point-label {
+  fill: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--sans);
+}
+
+/* гантели: участник опыта, без агента → с агентом */
+.db-rows {
+  display: grid;
+  gap: 6px;
+}
+
+.db-row {
+  display: grid;
+  grid-template-columns: 72px 1fr 48px;
+  gap: 14px;
+  align-items: center;
+  min-height: 22px;
+}
+
+.db-row.main {
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.db-label {
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.db-row.main .db-label {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.db-track {
+  position: relative;
+  height: 18px;
+}
+
+.db-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid var(--line);
+}
+
+.db-seg {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: var(--brand);
+  opacity: 0.45;
+}
+
+.db-seg.down {
+  background: var(--v-fp);
+}
+
+.db-dot {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--card);
+}
+
+.db-dot.a {
+  background: var(--muted);
+}
+
+.db-dot.b {
+  background: var(--brand);
+}
+
+.db-row.main .db-dot {
+  width: 16px;
+  height: 16px;
+}
+
+.db-delta {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.db-delta.same {
+  color: var(--muted);
+}
+
+.db-delta.down {
+  color: var(--v-fp);
+}
+
+.db-axis {
+  position: relative;
+  height: 18px;
+}
+
+.db-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* все карточки с цифрами — свернуты под графиками */
+.q-all summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.q-all summary::-webkit-details-marker {
+  display: none;
+}
+
+.q-all summary::before {
+  content: "›";
+  font-size: 22px;
+  line-height: 1;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.q-all[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.q-all summary h2 {
+  margin: 0;
+}
+
+.q-group {
+  margin-top: 22px;
+}
+
+.q-group h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.chart-legend .sw.muted {
+  background: var(--muted);
+  border-radius: 50%;
+}

@@ -131,22 +131,62 @@ export interface MetricItem {
 }
 
 export interface ChartBar {
-  value: number; // проценты, 0–100
+  value: number; // длина столбика, 0–100
   text: string;
   main: boolean; // агент — цвет бренда
   detail: string;
 }
 
-export interface MetricChart {
+interface ChartBase {
   title: string;
   note: string;
   source: string;
+  wide?: boolean; // на всю ширину сетки
+}
+
+export interface BarChartData extends ChartBase {
+  kind?: "bars";
   series: string[]; // по одному столбику на серию в каждой строке
   rows: { label: string; sub: string; bars: ChartBar[] }[];
 }
 
+export interface LinePoint {
+  x: number; // индекс в подписях оси
+  value: number;
+  text: string;
+  detail: string;
+}
+
+export interface LineChartData extends ChartBase {
+  kind: "line";
+  x: string[];
+  min: number;
+  max: number;
+  series: { name: string; tone: string; dashed?: boolean; points: LinePoint[] }[];
+}
+
+export interface DumbbellData extends ChartBase {
+  kind: "dumbbell";
+  series: [string, string]; // до и после
+  min: number;
+  max: number;
+  rows: {
+    label: string;
+    a: number;
+    b: number;
+    aText: string;
+    bText: string;
+    delta: string;
+    main: boolean;
+    detail: string;
+  }[];
+}
+
+export type MetricChart = BarChartData | LineChartData | DumbbellData;
+
 export interface Metrics {
   updated: string;
+  headline?: { value: string; label: string; detail: string }[];
   charts?: MetricChart[];
   groups: { title: string; note: string; items: MetricItem[] }[];
 }
