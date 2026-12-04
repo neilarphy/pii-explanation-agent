@@ -9,7 +9,7 @@
 
 | Итерация | Прогонов | Ответов | Вызовов LLM | Токенов вход / выход | Капсов, млн | Основа |
 |---|---|---|---|---|---|---|
-| 1 | 11 | 170 | 85 | 129 205 / 107 267 | 0.19 | usage.cost, нет данных |
+| 1 | 1 | 50 | — | 0 / 0 | — | нет данных |
 | 2 | 3 | 624 | — | 0 / 0 | — | нет данных |
 | 3 | 1 | 238 | — | 0 / 0 | — | нет данных |
 | 4 | 6 | 1416 | — | 0 / 0 | — | нет данных |
@@ -17,8 +17,9 @@
 | 6 | 69 | 10003 | 10506 | 11 273 933 / 7 101 153 | 6.87 | usage.cost, смешанно, тарифы × токены |
 | 7 | 20 | 3118 | 5019 | 6 342 214 / 3 904 061 | 4.92 | usage.cost, смешанно |
 | 8 | 13 | 841 | 1429 | 2 155 705 / 1 111 887 | 1.05 | usage.cost |
+| 9 | 10 | 120 | 145 | 129 205 / 107 267 | 0.19 | usage.cost |
 | 10 | 3 | 1037 | 1064 | 1 683 621 / 1 901 748 | 2.68 | usage.cost |
-| 11 | 9 | 1038 | 1049 | 2 724 777 / 1 633 190 | 2.36 | usage.cost |
+| 11 | 12 | 1552 | 1566 | 3 215 014 / 2 072 315 | 3.10 | usage.cost |
 
 ## По шагам
 
@@ -27,16 +28,6 @@
 | Прогон | Модель | Ответов | Капсов на ответ | Капсов, тыс. | Основа |
 |---|---|---|---|---|---|
 | `eval-domain` | qwen3.8-27b | 50 | — | — | нет данных |
-| `review/judge-kappa-v1/gemma.jsonl` | qwen3.8-27b | 12 | 100 | 1 | usage.cost |
-| `review/judge-kappa-v1/judge-gemma.jsonl` | qwen3.8-27b | 12 | 600 | 7 | usage.cost |
-| `review/judge-kappa-v1/judge-main-domain.jsonl` | qwen3.8-27b | 12 | 713 | 9 | usage.cost |
-| `review/judge-kappa-v1/judge-main-redmadrobot.jsonl` | qwen3.8-27b | 12 | 751 | 9 | usage.cost |
-| `review/judge-kappa-v1/judge-main-scenarios.jsonl` | qwen3.8-27b | 12 | 670 | 8 | usage.cost |
-| `review/judge-kappa-v1/judge-qwen30b.jsonl` | qwen3.8-27b | 12 | 729 | 9 | usage.cost |
-| `review/judge-kappa-v1/main-domain.jsonl` | qwen3.8-27b | 12 | 3 640 | 44 | usage.cost |
-| `review/judge-kappa-v1/main-redmadrobot.jsonl` | qwen3.8-27b | 12 | 4 860 | 58 | usage.cost |
-| `review/judge-kappa-v1/main-scenarios.jsonl` | qwen3.8-27b | 12 | 2 357 | 28 | usage.cost |
-| `review/judge-kappa-v1/qwen30b.jsonl` | qwen3.8-27b | 12 | 998 | 12 | usage.cost |
 
 ### Итерация 2
 
@@ -189,6 +180,21 @@
 | `iter8-wide-domain/qwen3.8-27b__harness.jsonl` | qwen3.8-27b | 4 | 3 431 | 14 | usage.cost |
 | `iter8-wide-redmadrobot/qwen3.8-27b__harness.jsonl` | qwen3.8-27b | 60 | 4 018 | 241 | usage.cost |
 
+### Итерация 9
+
+| Прогон | Модель | Ответов | Капсов на ответ | Капсов, тыс. | Основа |
+|---|---|---|---|---|---|
+| `review/judge-kappa-v1/gemma.jsonl` | gemma-3-12b-it | 12 | 100 | 1 | usage.cost |
+| `review/judge-kappa-v1/judge-gemma.jsonl` | судья | 12 | 600 | 7 | usage.cost |
+| `review/judge-kappa-v1/judge-main-domain.jsonl` | судья | 12 | 713 | 9 | usage.cost |
+| `review/judge-kappa-v1/judge-main-redmadrobot.jsonl` | судья | 12 | 751 | 9 | usage.cost |
+| `review/judge-kappa-v1/judge-main-scenarios.jsonl` | судья | 12 | 670 | 8 | usage.cost |
+| `review/judge-kappa-v1/judge-qwen30b.jsonl` | судья | 12 | 729 | 9 | usage.cost |
+| `review/judge-kappa-v1/main-domain.jsonl` | qwen3.8-27b | 12 | 3 640 | 44 | usage.cost |
+| `review/judge-kappa-v1/main-redmadrobot.jsonl` | qwen3.8-27b | 12 | 4 860 | 58 | usage.cost |
+| `review/judge-kappa-v1/main-scenarios.jsonl` | qwen3.8-27b | 12 | 2 357 | 28 | usage.cost |
+| `review/judge-kappa-v1/qwen30b.jsonl` | qwen3-30b-a3b | 12 | 998 | 12 | usage.cost |
+
 ### Итерация 10
 
 | Прогон | Модель | Ответов | Капсов на ответ | Капсов, тыс. | Основа |
@@ -203,10 +209,13 @@
 |---|---|---|---|---|---|
 | `dryrun` | судья | 6 | 841 | 5 | usage.cost |
 | `dryrun/answers.jsonl` | qwen3.8-27b | 8 | 1 566 | 13 | usage.cost |
+| `final/judge-test-v1.jsonl` | судья | 209 | 574 | 120 | usage.cost |
+| `final/test-v1.jsonl` | qwen3.8-27b | 271 | 2 044 | 554 | usage.cost |
 | `stress/long-10k.jsonl` | qwen3.8-27b | 101 | 2 274 | 230 | usage.cost |
 | `stress/long-30k.jsonl` | qwen3.8-27b | 101 | 2 457 | 248 | usage.cost |
 | `v5-dev/ambiguous-v1.jsonl` | qwen3.8-27b | 23 | 3 171 | 73 | usage.cost |
 | `v5-dev/hidden-v1.jsonl` | qwen3.8-27b | 102 | 1 860 | 190 | usage.cost |
+| `v5-dev/pii-bench-clean.jsonl` | qwen3.8-27b | 34 | 2 030 | 69 | usage.cost |
 | `v5-dev/pii-bench.jsonl` | qwen3.8-27b | 196 | 1 764 | 346 | usage.cost |
 | `v5-dev/redmadrobot.jsonl` | qwen3.8-27b | 240 | 2 784 | 668 | usage.cost |
 | `v5-dev/scenarios-v1.jsonl` | qwen3.8-27b | 261 | 2 251 | 588 | usage.cost |
