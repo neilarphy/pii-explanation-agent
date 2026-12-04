@@ -130,8 +130,24 @@ export interface MetricItem {
   status: "measured" | "caveat" | "pending";
 }
 
+export interface ChartBar {
+  value: number; // проценты, 0–100
+  text: string;
+  main: boolean; // агент — цвет бренда
+  detail: string;
+}
+
+export interface MetricChart {
+  title: string;
+  note: string;
+  source: string;
+  series: string[]; // по одному столбику на серию в каждой строке
+  rows: { label: string; sub: string; bars: ChartBar[] }[];
+}
+
 export interface Metrics {
   updated: string;
+  charts?: MetricChart[];
   groups: { title: string; note: string; items: MetricItem[] }[];
 }
 
