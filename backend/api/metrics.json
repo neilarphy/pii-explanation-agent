@@ -1,206 +1,274 @@
 {
-  "updated": "2026-11-21",
+  "updated": "2026-12-04",
   "groups": [
     {
-      "title": "Агент как второй фильтр после детектора",
-      "note": "Основной агент qwen3.8-27b с харнессом, сверка с эталоном наборов (итерация 6б). Ориентир: QASecClaw: снимает 88.6% ложных, теряет 3.1% настоящих.",
+      "title": "Итог: один прогон на test-v1",
+      "note": "Замороженный агент (тег agent-final, qwen3.8-27b с харнессом) на логах детектора v5. test-v1 — 60 диалогов, 20 написаны вручную, 40 сгенерированы LLM и вычитаны; разработчики агента набор не видели. Протокол с командами закоммичен до получения набора, прогон один.",
       "items": [
         {
+          "label": "Точность вердикта",
+          "value": "99.6%",
+          "detail": "270/271 (98–100), по сессиям 99–100; единственная ошибка — номер ОМС, похожий на заглушку",
+          "source": "docs/reports/final/agent.md",
+          "status": "measured"
+        },
+        {
+          "label": "То же по эталону человека",
+          "value": "94.1%",
+          "detail": "112/119 вслепую, каппа 0.91; все расхождения — заглушки синтетики, где автоэталон строже человека",
+          "source": "docs/reports/final/gold-check.md",
+          "status": "measured"
+        },
+        {
+          "label": "Там, где детектор ошибся",
+          "value": "68/69",
+          "detail": "51 ложное срабатывание, 13 пропусков, 5 спорных",
+          "source": "docs/reports/final/agent.md",
+          "status": "measured"
+        },
+        {
           "label": "Ложных срабатываний снято",
-          "value": "97-100%",
-          "detail": "сценарии 73/73, pii-bench domain 58/60, entity 39/40",
-          "source": "docs/reports/iter6/summary.md",
+          "value": "51/51",
+          "detail": "100% (93–100)",
+          "source": "docs/reports/final/agent.md",
           "status": "measured"
         },
         {
           "label": "Настоящих ПДн потеряно",
-          "value": "0-3%",
-          "detail": "сценарии 0/66, domain 2/60, entity 1/40",
-          "source": "docs/reports/iter6/summary.md",
+          "value": "0/141",
+          "detail": "0% (0–3); правила кодом с теми же фактами теряют 20/141",
+          "source": "docs/reports/final/agent.md",
           "status": "measured"
         },
         {
           "label": "Пропусков детектора найдено",
-          "value": "95-100%",
-          "detail": "сценарии 42/42, domain 55/58, entity 93/97",
-          "source": "docs/reports/iter6/summary.md",
+          "value": "12/13",
+          "detail": "92.3% (67–99)",
+          "source": "docs/reports/final/agent.md",
           "status": "measured"
         },
         {
-          "label": "Ложных тревог на чистых фрагментах",
-          "value": "0",
-          "detail": "0/72, 0/60, 0/40",
-          "source": "docs/reports/iter6/summary.md",
+          "label": "Ложных тревог на фрагментах без ПДн",
+          "value": "0/61",
+          "detail": "0% (0–6)",
+          "source": "docs/reports/final/agent.md",
+          "status": "measured"
+        },
+        {
+          "label": "Бейзлайны без LLM на тех же находках",
+          "value": "57–82%",
+          "detail": "детектор как есть 74.5%, правила кодом 77.1%, порог score 81.9% (подобран на этих же данных), маскировать всё 56.8%",
+          "source": "docs/reports/final/agent.md",
           "status": "measured"
         }
       ]
     },
     {
-      "title": "Вердикт агента",
-      "note": "Совпадение вердикта и категории с эталоном набора.",
+      "title": "Разработка: dev-наборы на детекторе v5",
+      "note": "На этих наборах агента дорабатывали, поэтому это не мера обобщения. pii-bench и redmadrobot — выборка до 60 находок на ожидаемый вердикт.",
       "items": [
         {
-          "label": "pii-bench domain",
-          "value": "97.5%",
-          "detail": "232/238, промпт v1",
-          "source": "docs/reports/iter7/summary.md",
-          "status": "measured"
+          "label": "Свои сценарии",
+          "value": "99.6%",
+          "detail": "260/261 (98–100)",
+          "source": "docs/reports/metrics/agent-v5.md",
+          "status": "caveat"
         },
         {
-          "label": "pii-bench domain, все находки демо-сессий",
-          "value": "96.7%",
-          "detail": "408/422 без выравнивания по вердиктам; смесь промптов: выборка 232/238 — v1, остальные 176/184 — v2",
-          "source": "docs/iterations.md, итерация 10",
+          "label": "Трудные ПДн, hidden-v1",
+          "value": "100%",
+          "detail": "102/102 (96–100)",
+          "source": "docs/reports/metrics/agent-v5.md",
+          "status": "caveat"
+        },
+        {
+          "label": "pii-bench",
+          "value": "95.4%",
+          "detail": "187/196 (92–98); снято ложных 57/60, потеряно ПДн 4/60",
+          "source": "docs/reports/metrics/agent-v5.md",
           "status": "measured"
         },
         {
           "label": "redmadrobot",
-          "value": "88.8%",
-          "detail": "213/240; из 27 расхождений ~17: политика или спорная разметка",
-          "source": "docs/reports/iter7/summary.md",
+          "value": "90.0%",
+          "detail": "216/240 (86–93); снято ложных 55/60, потеряно ПДн 10/60",
+          "source": "docs/reports/metrics/agent-v5.md",
           "status": "measured"
         },
         {
-          "label": "redmadrobot, все находки демо-сессий",
-          "value": "88.0%",
-          "detail": "876/996 без выравнивания по вердиктам; смесь промптов: выборка 213/240 — v1, остальные 663/756 — v2. Ошибки детектора найдены 331 из 385, ложных тревог 66",
-          "source": "docs/iterations.md, итерация 10",
-          "status": "measured"
-        },
-        {
-          "label": "Свои сценарии",
-          "value": "253/253",
-          "detail": "на этом наборе агента дорабатывали, поэтому это не мера обобщения; честная цифра будет на test-v1",
-          "source": "docs/reports/iter7/summary.md",
+          "label": "redmadrobot: кто прав в ошибках агента",
+          "value": "81/90",
+          "detail": "человек вслепую: прав агент, а не разметка набора (город без улицы, почта компании). Потеря ПДн по всем находкам 16.4% по разметке, 2.8% с поправкой — оценка оптимистичная",
+          "source": "docs/reports/metrics/disagreement.md",
           "status": "caveat"
         },
         {
-          "label": "Честное «не уверен»",
-          "value": "9/16",
-          "detail": "на спорных числах без контекста; каждый ответ «не уверен» по делу",
-          "source": "docs/reports/iter7/summary.md",
-          "status": "measured"
+          "label": "Спорные числа без контекста",
+          "value": "47.8%",
+          "detail": "11/23 (29–67): на голых 16 цифрах агент чаще уверенно отвечает «ложное», чем «не уверен»",
+          "source": "docs/reports/metrics/agent-v5.md",
+          "status": "caveat"
         },
         {
-          "label": "Замороженный тестовый набор",
-          "value": "ждем",
-          "detail": "test-v1, собирает Таисия; один прогон после заморозки агента",
-          "source": "issue #15",
-          "status": "pending"
+          "label": "Калибровка уверенности",
+          "value": "AUROC 0.82",
+          "detail": "ECE 0.031, но 20 из 38 ошибок с уверенностью ≥ 0.9; ниже 0.9 интерфейс пишет «проверьте»",
+          "source": "docs/reports/metrics/agent-v5.md",
+          "status": "caveat"
         }
       ]
     },
     {
       "title": "Объяснения и рекомендации",
-      "note": "Оценивает LLM-судья claude-haiku-5.5. Сверка судьи с человеком (каппа) в работе. До нее цифры судьи считаем оценкой, а не фактом.",
+      "note": "Оценивает LLM-судья claude-haiku-5.5 на test-v1. Судью сверили с тремя людьми на 60 ответах: по вердикту ему можно верить, по фактам — с оговоркой, по цитатам и правкам расходятся сами люди.",
       "items": [
         {
           "label": "Объяснение опирается на факты",
-          "value": "96-99%",
-          "detail": "сценарии 99%, domain 98%, entity 96%",
-          "source": "docs/reports/iter6/summary.md",
+          "value": "99%",
+          "detail": "207/209 на test-v1; каппа судьи с людьми по этому вопросу 0.66",
+          "source": "runs/final/judge-report.md",
+          "status": "caveat"
+        },
+        {
+          "label": "Цитаты по делу",
+          "value": "100%",
+          "detail": "209/209 на test-v1; каппа 0.38 — люди расходятся между собой",
+          "source": "runs/final/judge-report.md",
           "status": "caveat"
         },
         {
           "label": "Рекомендация применима",
-          "value": "86-89%",
-          "detail": "сценарии 101/114, domain 102/118 (было 71-73%)",
-          "source": "docs/reports/iter7/summary.md",
+          "value": "95%",
+          "detail": "60/63 на test-v1; каппа 0.54. Улучшает ли правка детектор, не измерено",
+          "source": "runs/final/judge-report.md",
           "status": "caveat"
         },
         {
           "label": "Первая цитата: сама находка",
           "value": "100%",
-          "detail": "проверяет код",
+          "detail": "проверяет код, недословные цитаты отбрасываются",
           "source": "docs/reports/iter6/summary.md",
           "status": "measured"
         },
         {
-          "label": "Каппа судьи с человеком",
-          "value": "ждем",
-          "detail": "60 ответов, разметка Таисии",
-          "source": "issue #14",
-          "status": "pending"
-        },
-        {
-          "label": "Помогает ли объяснение оператору",
-          "value": "ждем",
-          "detail": "опыт: точность и время с объяснением и без",
-          "source": "issue #17",
-          "status": "pending"
+          "label": "Каппа судьи с людьми по вердикту",
+          "value": "0.95",
+          "detail": "[0.81; 1.00], судья против большинства из трех людей, 60 ответов",
+          "source": "docs/reports/iter9/judge-kappa.md",
+          "status": "measured"
         }
       ]
     },
     {
-      "title": "Пропуски, которых никто не заметил",
-      "note": "Итерация 8: ПДн из эталона, которые не видят ни детектор, ни поиск кодом.",
+      "title": "Опыт с операторами",
+      "note": "15 человек, 24 находки: половину решали с объяснением агента, половину без. Оговорки: участники — знакомые, а не операторы; данные синтетические; порядок половин фиксирован.",
       "items": [
         {
-          "label": "Не видно на своих сценариях",
+          "label": "Верных решений без агента → с агентом",
+          "value": "75% → 87%",
+          "detail": "134/178 → 157/180",
+          "source": "data/labeling/operator-study-v1",
+          "status": "measured"
+        },
+        {
+          "label": "Стали точнее с агентом",
+          "value": "12 из 15",
+          "detail": "2 хуже, 1 так же; парный t по людям p = 0.005",
+          "source": "data/labeling/operator-study-v1",
+          "status": "measured"
+        },
+        {
+          "label": "Время на находку",
+          "value": "8.4 → 10.6 с",
+          "detail": "медиана",
+          "source": "data/labeling/operator-study-v1",
+          "status": "measured"
+        },
+        {
+          "label": "Ошиблись там, где агент неправ",
+          "value": "20/45 → 16/45",
+          "detail": "разница незначима (p 0.52): за ошибками агента идут примерно так же часто, как ошибаются сами",
+          "source": "data/labeling/operator-study-v1",
+          "status": "caveat"
+        }
+      ]
+    },
+    {
+      "title": "Детектор и пропуски",
+      "note": "Схема type, вид «профиль»: тип совпал, границы пересекаются, пары один к одному. У детектора нет одной F1 — остальные схемы в отчете рядом.",
+      "items": [
+        {
+          "label": "Детектор v5 на test-v1",
+          "value": "F1 0.75",
+          "detail": "(66–82), схема type, вид «профиль»",
+          "source": "docs/reports/metrics/detector-v5.md",
+          "status": "measured"
+        },
+        {
+          "label": "v1 → v5 на чужих наборах",
+          "value": "+0.06…0.10",
+          "detail": "redmadrobot 0.42 → 0.52, pii-bench 0.83 → 0.89; hidden-v1 без изменений (0.66). В v5 добавлены права, свидетельство, военный билет, ОМС",
+          "source": "docs/reports/metrics/detector-v5.md",
+          "status": "measured"
+        },
+        {
+          "label": "Не видно ни детектору, ни коду: свои сценарии",
           "value": "1/98",
-          "detail": "",
+          "detail": "итерация 8, логи v1",
           "source": "docs/reports/iter8/summary.md",
           "status": "measured"
         },
         {
-          "label": "Не видно на pii-bench",
+          "label": "Не видно ни детектору, ни коду: pii-bench",
           "value": "3/682",
-          "detail": "было 7: поиск кодом шире нашел 4 без лишних находок",
+          "detail": "итерация 8, логи v1",
           "source": "docs/reports/iter8/summary.md",
           "status": "measured"
+        }
+      ]
+    },
+    {
+      "title": "Демо-данные в сервисе",
+      "note": "Сессии демо — логи детектора v1 и ответы агента итераций 7 и 10 (промпты v1 и v2), а не прогон agent-final. Цифры ниже — по ним.",
+      "items": [
+        {
+          "label": "pii-bench, все находки демо",
+          "value": "96.7%",
+          "detail": "408/422",
+          "source": "docs/iterations.md, итерация 10",
+          "status": "caveat"
         },
         {
-          "label": "Поиск кодом шире на redmadrobot",
-          "value": "48%",
-          "detail": "124 из 261 настоящих невидимых; лишняя 1 находка из 155",
-          "source": "docs/reports/iter8/summary.md",
-          "status": "measured"
-        },
-        {
-          "label": "Пробел детектора",
-          "value": "1160",
-          "detail": "права, свидетельство, военный билет, ОМС: 553 отклонены, 467 под чужим типом; замер «до и после» в issue #16",
-          "source": "docs/tasks/detector-profile-iter8.md",
-          "status": "measured"
+          "label": "redmadrobot, все находки демо",
+          "value": "88.0%",
+          "detail": "876/996",
+          "source": "docs/iterations.md, итерация 10",
+          "status": "caveat"
         }
       ]
     },
     {
       "title": "Цена",
-      "note": "По usage.cost от провайдера, ~700 тыс. капсов за $. В рублях по пакету bothub Deluxe: 8.5 млн капсов за 1 500 ₽, ~176 ₽ за 1 млн.",
+      "note": "По usage.cost от провайдера; в рублях по пакету bothub Deluxe, ~176 ₽ за 1 млн капсов.",
       "items": [
         {
-          "label": "Разбор находки основной моделью",
-          "value": "~0,44 ₽",
-          "detail": "~2 500 капсов; на длинных текстах redmadrobot ~4 300 (~0,76 ₽)",
-          "source": "docs/reports/iter7/summary.md",
+          "label": "Разбор находки",
+          "value": "0,36 ₽",
+          "detail": "2 044 капса, 5.3 / 16.8 с (p50 / p95) на test-v1; на dev v5 0,31–0,56 ₽",
+          "source": "docs/reports/final/agent.md",
           "status": "measured"
         },
         {
-          "label": "1 000 находок основной моделью",
-          "value": "~440 ₽",
-          "detail": "~2.5 млн капсов; на redmadrobot ~760 ₽",
-          "source": "docs/reports/iter7/summary.md",
+          "label": "1 000 находок",
+          "value": "~360 ₽",
+          "detail": "по цене test-v1; на длинных текстах redmadrobot ~490 ₽",
+          "source": "docs/reports/final/agent.md",
           "status": "measured"
         },
         {
-          "label": "Каскад qwen3-30b → 27b",
-          "value": "~0,19-0,30 ₽",
-          "detail": "~1 100-1 700 капсов на находку; точность ниже: 90.5% на сценариях",
-          "source": "docs/reports/iter7/summary.md",
-          "status": "measured"
-        },
-        {
-          "label": "Расход итерации 8",
-          "value": "~185 ₽",
-          "detail": "1.05 млн капсов; план 4-6 млн; полный LLM-прогон отменен по итогам пилота",
-          "source": "docs/costs.md",
-          "status": "measured"
-        },
-        {
-          "label": "Доразбор демо, итерация 10",
-          "value": "~473 ₽",
-          "detail": "2.68 млн капсов на 1 037 находок, сбоев 0; ~1 570 капсов на находку pii-bench и hidden, ~2 900 на redmadrobot",
+          "label": "Финальный прогон test-v1",
+          "value": "~118 ₽",
+          "detail": "≈ 0.55 млн капсов агент на 271 находке + ≈ 0.12 млн судья",
           "source": "docs/costs.md",
           "status": "measured"
         }

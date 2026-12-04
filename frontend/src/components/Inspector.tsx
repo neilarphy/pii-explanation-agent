@@ -124,7 +124,7 @@ export function Inspector({ session, finding, onResult, onCite }: Props) {
               <Sparkle size={16} weight="fill" /> Объяснить
             </button>
             <p className="muted" style={{ fontSize: 13.5, margin: "10px 0 0" }}>
-              Агент прочитает переписку и решение детектора. Обычно от 10 до 40 секунд и около 0,44 ₽ (2 500 капсов).
+              Агент прочитает переписку и решение детектора. Обычно от 5 до 20 секунд и около 0,36 ₽ (2 000 капсов).
             </p>
           </div>
         )}

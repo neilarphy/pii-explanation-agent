@@ -53,7 +53,8 @@ export function SummaryPage() {
         </div>
         <p className="muted" style={{ margin: "0 0 16px", maxWidth: "72ch" }}>
           Повторяющиеся ошибки детектора по всем разобранным находкам набора: кто ошибся, сколько раз и что агент
-          предлагает поправить. Собирается кодом, без LLM. Готовую задачу можно скачать для Claude Code.
+          предлагает поправить, с примерами и строками для тестов. Собирается кодом, без LLM. Сводку можно скачать в
+          markdown — например, отдать задачей в Claude Code или завести тикет.
         </p>
         <div className="quick">
           <label className="field" style={{ minWidth: 320 }}>
@@ -72,7 +73,7 @@ export function SummaryPage() {
           </button>
           {summary && (
             <button className="btn" style={{ height: 44 }} onClick={() => saveMarkdown(summary)}>
-              <DownloadSimple size={16} /> Скачать задачу .md
+              <DownloadSimple size={16} /> Скачать сводку .md
             </button>
           )}
         </div>
@@ -136,7 +137,7 @@ export function SummaryPage() {
           </section>
           <section className="card">
             <div className="card-head">
-              <h2>Задача для Claude Code</h2>
+              <h2>Сводка в markdown</h2>
               <span className="tag">markdown</span>
             </div>
             <div className="block">

@@ -1417,6 +1417,22 @@ pre.md {
   margin-top: 8px;
 }
 
+/* длинный путь к отчету не должен раздвигать колонку сетки */
+.q-item {
+  min-width: 0;
+}
+
+.q-foot .tag.mono {
+  max-width: 100%;
+  height: auto;
+  min-height: 26px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .q-item[data-status="measured"] .q-foot .tag:first-child {
   background: var(--v-pii-soft);
   color: var(--v-pii);
