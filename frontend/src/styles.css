@@ -1548,3 +1548,119 @@ pre.md {
 .token-card p {
   margin: 0;
 }
+
+/* графики качества: столбики от нуля, агент — цвет бренда, остальное — нейтральный */
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr));
+  gap: 16px;
+}
+
+.chart-card {
+  min-width: 0;
+}
+
+/* парные столбики длиннее читаются на всю ширину */
+.chart-card.wide {
+  grid-column: 1 / -1;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 12px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-legend .sw {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--line-2);
+}
+
+.chart-legend .sw.main {
+  background: var(--brand);
+}
+
+.chart-rows {
+  display: grid;
+  gap: 12px;
+}
+
+.chart-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 200px) 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.chart-label {
+  display: grid;
+  line-height: 1.25;
+}
+
+.chart-label span {
+  font-weight: 600;
+}
+
+.chart-label small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.chart-bars {
+  display: grid;
+  gap: 4px;
+}
+
+.chart-bar {
+  display: grid;
+  grid-template-columns: 1fr 64px;
+  gap: 10px;
+  align-items: center;
+}
+
+.chart-track {
+  height: 18px;
+  border-radius: 4px;
+  background: var(--block);
+  overflow: hidden;
+}
+
+.chart-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--line-2);
+}
+
+.chart-fill.main {
+  background: var(--brand);
+}
+
+.chart-value {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  font-size: 14px;
+}
+
+.chart-value.main {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .chart-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}

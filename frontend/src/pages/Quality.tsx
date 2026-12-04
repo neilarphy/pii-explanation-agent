@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, ApiError, type Metrics } from "../api";
+import { api, ApiError, type MetricChart, type Metrics } from "../api";
 import { useCrumbs } from "../App";
 
 const STATUS = {
@@ -40,6 +40,13 @@ export function QualityPage() {
           </p>
         )}
       </section>
+      {metrics?.charts && metrics.charts.length > 0 && (
+        <div className="chart-grid">
+          {metrics.charts.map((c) => (
+            <BarChart chart={c} key={c.title} />
+          ))}
+        </div>
+      )}
       {metrics?.groups.map((g) => (
         <section className="card" key={g.title}>
           <div className="card-head" style={{ marginBottom: 4 }}>
@@ -64,5 +71,58 @@ export function QualityPage() {
         </section>
       ))}
     </main>
+  );
+}
+
+/** Горизонтальные столбики от нуля: строка — вариант или набор, столбик — серия. Агент — цветом бренда. */
+function BarChart({ chart }: { chart: MetricChart }) {
+  const legend = chart.series.length > 1;
+  return (
+    <section className={legend ? "card chart-card wide" : "card chart-card"}>
+      <div className="card-head" style={{ marginBottom: 4 }}>
+        <h2>{chart.title}</h2>
+      </div>
+      <p className="muted" style={{ margin: "0 0 14px", maxWidth: "76ch" }}>
+        {chart.note}
+      </p>
+      {legend && (
+        <div className="chart-legend">
+          {chart.series.map((name, i) => (
+            <span key={name}>
+              <i className={i === chart.series.length - 1 ? "sw main" : "sw"} />
+              {name}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="chart-rows" role="table" aria-label={chart.title}>
+        {chart.rows.map((r) => (
+          <div className="chart-row" role="row" key={r.label}>
+            <div className="chart-label" role="rowheader">
+              <span>{r.label}</span>
+              <small>{r.sub}</small>
+            </div>
+            <div className="chart-bars">
+              {r.bars.map((b, i) => (
+                <div
+                  className="chart-bar"
+                  role="cell"
+                  key={i}
+                  title={`${chart.series[i] ?? ""}: ${b.text}, ${b.detail}`}
+                >
+                  <div className="chart-track">
+                    <div className={b.main ? "chart-fill main" : "chart-fill"} style={{ width: `${b.value}%` }} />
+                  </div>
+                  <span className={b.main ? "chart-value main" : "chart-value"}>{b.text}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="q-foot">
+        <span className="tag mono">{chart.source}</span>
+      </div>
+    </section>
   );
 }
