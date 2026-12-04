@@ -26,6 +26,8 @@ TARIFFS = {
     "gemma-3-12b-it": (0.04, 0.11),
 }
 DEFAULT_MODEL = "qwen3.8-27b"  # основной агент итераций 1–5: файлы agent_answers.jsonl
+# Ответы для каппы судьи (runs/review/judge-kappa-v1/): модель — в имени файла.
+MODEL_BY_STEM = {"gemma": "gemma-3-12b-it", "qwen30b": "qwen3-30b-a3b"}
 
 # Снимки баланса bothub (капсы) — со слов пользователя и по выгрузке bothub.
 BALANCE = [
@@ -43,6 +45,12 @@ BALANCE = [
     ),
     ("30.11, до стресс-теста", "≈ 3.8 млн"),
     ("30.11, стресс-тест длинных диалогов", "≈ 0.48 млн по usage.cost (202 ответа и пилот)"),
+    ("2.12, по балансу bothub", "3.4 млн"),
+    ("2.12, агент на 23 находках диалогов pii-bench без ПДн (v5)", "42.5 тыс. по usage.cost"),
+    (
+        "2.12, финал test-v1: агент 271 находка + судья 209 ответов",
+        "≈ 0.55 млн + ≈ 0.12 млн по usage.cost",
+    ),
 ]
 
 # Итерация 8: оценка до шага и факт после (капсы; факт — по usage.cost в прогонах шага).
@@ -96,6 +104,8 @@ def iteration_of(path: Path) -> str:
         return "7"
     if top.startswith("judge"):
         return "6"
+    if top == "review":
+        return "9"  # ответы и судья для каппы судьи с людьми
     if m := re.match(r"iter(\d+)", top):
         return m.group(1)
     if top in ("v5-dev", "dryrun", "final", "stress"):
@@ -104,15 +114,22 @@ def iteration_of(path: Path) -> str:
 
 
 def model_of(path: Path) -> str:
-    return path.stem.split("__")[0] if "__" in path.stem else DEFAULT_MODEL
+    if "__" in path.stem:
+        return path.stem.split("__")[0]
+    return MODEL_BY_STEM.get(path.stem, DEFAULT_MODEL)
+
+
+def is_judge(path: Path) -> bool:
+    # judge.jsonl — итерации 3–7; judge-<что>.jsonl — каппа судьи и финал test-v1
+    return path.name == "judge.jsonl" or path.stem.startswith("judge-")
 
 
 def read_run(path: Path, root: Path) -> Run:
     rel = path.relative_to(root)
-    judge = path.name == "judge.jsonl"
+    judge = is_judge(path)
     run = Run(
         iteration=iteration_of(rel),
-        step=(rel.parent if judge or path.name == "agent_answers.jsonl" else rel)
+        step=(rel.parent if path.name in ("judge.jsonl", "agent_answers.jsonl") else rel)
         .relative_to("runs")
         .as_posix(),
         model="судья" if judge else model_of(path),

@@ -2,8 +2,8 @@
 
 Пунктов в наборе: 60, с оценкой судьи: 60.
 
-Листы: `sheet-anatoliy.csv` и `sheet-mikhail.csv` — в `data/labeling/judge-kappa-v1/` (main),
-`sheet-taisia.csv` — в PR #26. Пересчет, когда все три в одной папке:
+Листы трех людей — `sheet-anatoliy.csv`, `sheet-mikhail.csv`, `sheet-taisia.csv` — в
+`data/labeling/judge-kappa-v1/`. Пересчет:
 `uv run python -m scripts.review agreement --dir data/labeling/judge-kappa-v1 --judge-dir runs/review/judge-kappa-v1`.
 Файлы судьи (`runs/review/judge-kappa-v1/`) лежали в репозитории во время разметки: слепота
 разметчиков держится на договоренности.

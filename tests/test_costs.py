@@ -25,3 +25,17 @@ def test_exact_cost_estimate_and_unknown(tmp_path):
     assert by["iter2-x"].basis == "нет данных"
     assert by["judge-iter7/a"].iteration == "7"
     assert "| 2 | 1 | 1 | — |" in report(list(by.values()))
+
+
+def test_judge_files_and_review_models(tmp_path):
+    runs = tmp_path / "runs"
+    write(runs / "final" / "judge-test-v1.jsonl", [{"cost": 0.001}])
+    write(runs / "review" / "judge-kappa-v1" / "gemma.jsonl", [{"telemetry": {"cost": 0.001}}])
+    write(runs / "review" / "judge-kappa-v1" / "qwen30b.jsonl", [{"telemetry": {"cost": 0.001}}])
+    by = {r.step: r for r in collect(runs)}
+
+    judge = by["final/judge-test-v1.jsonl"]
+    assert (judge.model, judge.iteration, judge.calls) == ("судья", "11", 1)
+    assert by["review/judge-kappa-v1/gemma.jsonl"].model == "gemma-3-12b-it"
+    assert by["review/judge-kappa-v1/qwen30b.jsonl"].model == "qwen3-30b-a3b"
+    assert by["review/judge-kappa-v1/gemma.jsonl"].iteration == "9"
