@@ -1,5 +1,6 @@
 """Искажения ввода: эталон после правок указывает на искаженный текст, сборка детерминирована."""
 
+import argparse
 import json
 import random
 import re
@@ -112,6 +113,8 @@ def test_spacing_keeps_digits_and_skips_ip():
                 assert after["text"] != before["text"]
                 assert re.sub(r"\D", "", after["text"]) == re.sub(r"\D", "", before["text"])
                 assert re.fullmatch(r"\+?\d+(?:(?: |-|\.)\d+)+", after["text"])
+                if before["type"] != "PHONE_NUMBER":
+                    assert "." not in after["text"]  # точки — только в телефоне
             else:
                 assert after["text"] == before["text"]
     assert pt.regroup("+7 916 485-57-07", random.Random(1), phone=True)[:2] == "+7"
@@ -138,7 +141,6 @@ def test_all_kinds_together():
         gold_on_place(out)
         assert out["session"]["id"] == f"sc-test-1-p{seed}"
         assert out["session"]["meta"]["source_id"] == "sc-test-1"
-        assert set(out["perturbation"]["kinds"]) <= set(pt.KINDS)
 
 
 def test_deterministic_with_seed():
@@ -160,42 +162,28 @@ def test_apply_refuses_cut_through_gold():
         pt.apply("Ольга Смирнова", [(3, 8, "xx")], gold)
 
 
-def test_check_finds_duplicate_ids():
+def test_check_finds_duplicate_ids_and_lost_gold():
     one = pt.perturb(ROW, pt.KINDS, 0)
+    pt.check([one], [ROW])
     with pytest.raises(ValueError):
-        pt.check([one, one])
-
-
-@pytest.mark.parametrize("name", pt.SETS)
-def test_real_sets_unique_ids_and_exact_gold(name):
-    rows = [
-        json.loads(x) for x in Path(f"data/scenarios/{name}.jsonl").read_text("utf-8").splitlines()
-    ]
-    for kinds in pt.VARIANTS.values():
-        out = [p for r in rows if (p := pt.perturb(r, kinds, pt.SEED)) is not None]
-        pt.check(out)
-        assert len({r["session"]["id"] for r in out}) == len(out)
-        source = {r["session"]["id"]: r for r in rows}
-        for r in out:
-            gold_on_place(r)
-            assert len(r["gold"]) == len(source[r["session"]["meta"]["source_id"]]["gold"])
+        pt.check([one, one], [ROW])
+    one["gold"].pop()
+    with pytest.raises(AssertionError):
+        pt.check([one], [ROW])
 
 
 @pytest.mark.parametrize("name", pt.SETS)
 @pytest.mark.parametrize("variant", pt.VARIANTS)
 def test_committed_files_rebuild_byte_for_byte(name, variant, tmp_path):
     committed = pt.DATA / f"{name}-{variant}-v1.jsonl"
-    if not committed.exists():
-        pytest.skip(f"{committed} не собран")
-
-    class Args:
-        src = Path(f"data/scenarios/{name}.jsonl")
-        kinds = ",".join(pt.VARIANTS[variant])
-        out = tmp_path / "out.jsonl"
-        seed = pt.SEED
-
-    pt.build(Args)
-    assert Args.out.read_bytes() == committed.read_bytes()
+    args = argparse.Namespace(
+        src=Path(f"data/scenarios/{name}.jsonl"),
+        kinds=",".join(pt.VARIANTS[variant]),
+        out=tmp_path / "out.jsonl",
+        seed=pt.SEED,
+    )
+    pt.build(args)
+    assert args.out.read_bytes() == committed.read_bytes()
 
 
 def test_spans_pairs_by_source_and_reads_agent(tmp_path):

@@ -13,28 +13,26 @@
   длиннее четырех букв (доля TYPO_RATE): две соседние буквы меняются местами, буква выпадает или
   удваивается. Первая и последняя буквы слова не трогаются, цифры тоже;
 - translit — имя и почта эталона латиницей (Иван Петров → ivan petrov, «собака» → sobaka);
-- spacing — номер эталона из цифр (телефон, карта, паспорт, ИНН, СНИЛС и т.п.) заново разбит на
-  группы пробелами, дефисами и точками: 89164855707 → 8 916-485 57 07. Цифры те же; IP-адрес и дату
-  не трогаем — там точки часть значения;
+- spacing — номер эталона типа PHONE_NUMBER, BANK_CARD_NUMBER, PASSPORT_NUMBER, INN, SNILS, OGRN,
+  OGRNIP, KPP или MILITARY_ID заново разбит на группы пробелами и дефисами (у телефона еще и
+  точками): 89164855707 → 8 916-485 57 07. Цифры те же. Коды (CVC, TOKEN — в том числе SMS),
+  IP-адрес и дату не трогаем;
 - homoglyph — латинские буквы вместо похожих русских (а→a, о→o, е→e, р→p, с→c, х→x и заглавные)
   в одной-двух буквах каждого фрагмента эталона и в части прочих слов (доля HOMOGLYPH_RATE).
 
 Числа словами отдельным видом не делаем: в «Своих сценариях» уже есть телефон словами (words_phone).
 
 Порядок видов фиксирован (KINDS), каждый вид считает правки по текущему тексту и сразу пересчитывает
-офсеты эталона. Правка либо целиком внутри фрагмента эталона (тогда она заменяет весь фрагмент, и
-новый текст эталона — ровно текст замены), либо целиком вне его (тогда фрагмент только сдвигается).
-Сборка проверяет, что каждый фрагмент эталона указывает на свой текст в искаженной реплике.
+офсеты эталона. Правка либо совпадает с фрагментом эталона (новый текст эталона — текст замены),
+либо его не задевает (фрагмент только сдвигается). Сборка проверяет, что каждый фрагмент эталона
+указывает на свой текст в искаженной реплике.
 
 Случайность — `random.Random(f"{seed}-{id сессии}-{вид}-{реплика}")`: копия диалога не зависит от
 порядка строк и других диалогов, повторная сборка совпадает байт в байт. Диалоги без единой правки
 в выход не попадают. Копия получает id `<id>-p<seed>`; в session.meta — source_id и список видов
 (агент meta не видит), в поле perturbation строки — все правки: вид, реплика, было, стало, тип эталона.
 
-Сравнение (`--report`) — парное по фрагментам эталона в репликах пользователя: нашел ли детектор
-фрагмент на чистом и на искаженном диалоге, остался ли он под маской после агента (сущность, которую
-агент не снял, или пропуск, который агент подтвердил или отдал человеку). Находки двух версий не
-совпадают по границам, поэтому точность агента по находкам — без пар, с интервалами Уилсона.
+Сравнение (`--report`) — парное по фрагментам эталона; методика — в шапке отчета.
 """
 
 import argparse
@@ -48,13 +46,11 @@ from itertools import pairwise
 from pathlib import Path
 
 from backend.agent.cases import build_cases
-from evaluation.stats import interval, wilson
-from scripts.agent_slices import load, ok
+from scripts.agent_slices import load, ok, share
 from scripts.evaluate import load_records
 
 KINDS = ("translit", "typos", "spacing", "homoglyph")  # порядок применения
-VARIANTS = {"typos": ("typos",), "translit": ("translit",), "spacing": ("spacing",)}
-VARIANTS |= {"homoglyph": ("homoglyph",), "noise": KINDS}  # имя файла → виды
+VARIANTS = {kind: (kind,) for kind in KINDS} | {"noise": KINDS}  # имя файла → виды
 SETS = ("scenarios-v1", "hidden-v1")
 SEED = 13
 TYPO_RATE = 0.15
@@ -69,15 +65,19 @@ OUT = Path("docs/reports/final/stress-noise.md")
 
 TYPO_TYPES = {"NAME", "ADDRESS"}
 TRANSLIT_TYPES = {"NAME", "EMAIL"}
-NOT_NUMBERS = {"IP_ADDRESS", "DATE_OF_BIRTH"}  # точки и дефисы — часть значения
+NUMBER_TYPES = {
+    "PHONE_NUMBER", "BANK_CARD_NUMBER", "PASSPORT_NUMBER", "INN", "SNILS", "OGRN", "OGRNIP", "KPP",
+    "MILITARY_ID",
+}  # fmt: skip
 
 _WORD = re.compile(r"[A-Za-zА-Яа-яЁё]+")
 _CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 _NUMBER = re.compile(r"\+?[\d\s().-]+")
 HOMOGLYPHS = dict(zip("аоерсхуАОЕРСХВКМНТ", "aoepcxyAOEPCXBKMHT", strict=True))
-_TRANSLIT = dict(zip("абвгдеёзийклмнопрстуфыэ", "abvgdeeziyklmnoprstufye", strict=True))
-_TRANSLIT |= {"ж": "zh", "х": "kh", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "shch", "ю": "yu"}
-_TRANSLIT |= {"я": "ya", "ъ": "", "ь": ""}
+_TRANSLIT = dict(zip("абвгдеёзийклмнопрстуфыэ", "abvgdeeziyklmnoprstufye", strict=True)) | {
+    "ж": "zh", "х": "kh", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "shch", "ю": "yu", "я": "ya",
+    "ъ": "", "ь": "",
+}  # fmt: skip
 
 Edit = tuple[int, int, str]  # начало, конец, новый текст
 
@@ -117,8 +117,7 @@ def homoglyph(text: str, n: int, rng: random.Random) -> str:
 
 
 def regroup(value: str, rng: random.Random, phone: bool = False) -> str:
-    """Те же цифры, заново разбитые на группы по 2–4 (у телефона первая цифра может стоять
-    отдельно); разделитель в основном один, изредка другой: 89164855707 → 8 916-485 57 07."""
+    """Те же цифры другими группами; у телефона 7/8 может стоять отдельно: 89164855707 → 8 916-485 57 07."""
     prefix = "+" if value.startswith("+") else ""
     digits = re.sub(r"\D", "", value)
     for _ in range(20):
@@ -134,7 +133,7 @@ def regroup(value: str, rng: random.Random, phone: bool = False) -> str:
         for n in sizes:
             parts.append(digits[i : i + n])
             i += n
-        main = rng.choice((" ", " ", "-", "."))
+        main = rng.choice((" ", " ", "-", ".") if phone else (" ", " ", "-"))
         seps = [main if rng.random() < 0.7 else rng.choice((" ", "-")) for _ in parts[1:]]
         out = (
             prefix
@@ -186,7 +185,7 @@ def spacing(text: str, gold: list[dict], rng: random.Random) -> list[Edit]:
     edits = []
     for g in gold:
         value = g["text"]
-        if g["type"] in NOT_NUMBERS or not _NUMBER.fullmatch(value):
+        if g["type"] not in NUMBER_TYPES or not _NUMBER.fullmatch(value):
             continue
         if sum(ch.isdigit() for ch in value) >= 5:
             new = regroup(value, rng, phone=g["type"] == "PHONE_NUMBER")
@@ -202,8 +201,12 @@ def homoglyphs(text: str, gold: list[dict], rng: random.Random) -> list[Edit]:
     return edits
 
 
-TRANSFORMS = {"typos": typos, "translit": transliterate, "spacing": spacing}
-TRANSFORMS["homoglyph"] = homoglyphs
+TRANSFORMS = {
+    "typos": typos,
+    "translit": transliterate,
+    "spacing": spacing,
+    "homoglyph": homoglyphs,
+}
 
 
 # --- применение правок с пересчетом эталона -------------------------------------------------
@@ -211,7 +214,7 @@ TRANSFORMS["homoglyph"] = homoglyphs
 
 def apply(text: str, edits: list[Edit], gold: list[dict]) -> str:
     """Текст с правками; офсеты и текст фрагментов эталона (gold реплики) обновляются на месте."""
-    edits = sorted(e for e in edits if text[e[0] : e[1]] != e[2])
+    edits = sorted(edits)
     for (_, end, _), (start, _, _) in pairwise(edits):
         if start < end:
             raise ValueError(f"правки пересекаются: {edits}")
@@ -272,14 +275,18 @@ def perturb(row: dict, kinds: tuple[str, ...], seed: int) -> dict | None:
     return r
 
 
-def check(rows: list[dict]) -> None:
-    """Эталон указывает на свой текст, id уникальны и не совпадают с исходными."""
+def check(rows: list[dict], sources: list[dict]) -> None:
+    """Эталон указывает на свой текст и не потерял фрагментов, id уникальны и не совпадают с
+    исходными."""
     ids = Counter(r["session"]["id"] for r in rows)
     if dup := [i for i, n in ids.items() if n > 1]:
         raise ValueError(f"id повторяются: {dup[:3]}")
     if clash := set(ids) & {r["session"]["meta"]["source_id"] for r in rows}:
         raise ValueError(f"id копии совпал с исходным: {sorted(clash)[:3]}")
+    gold = {r["session"]["id"]: len(r["gold"]) for r in sources}
     for r in rows:
+        if len(r["gold"]) != gold[r["session"]["meta"]["source_id"]]:
+            raise AssertionError(f"{r['session']['id']}: число фрагментов эталона изменилось")
         turns = {m["turn"]: m["text"] for m in r["session"]["messages"]}
         for g in r["gold"]:
             if turns[g["turn"]][g["start"] : g["end"]] != g["text"]:
@@ -292,7 +299,7 @@ def build(args) -> int:
         raise SystemExit(f"неизвестные виды: {sorted(unknown)}; есть {', '.join(KINDS)}")
     rows = [json.loads(line) for line in args.src.read_text("utf-8").splitlines() if line.strip()]
     out = [p for r in rows if (p := perturb(r, kinds, args.seed)) is not None]
-    check(out)
+    check(out, rows)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(
         "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out), "utf-8", newline="\n"
@@ -338,20 +345,15 @@ def spans(logs: Path, answers: Path) -> tuple[dict, dict[str, list[dict]]]:
     return out, rows
 
 
-def share(k: int, n: int) -> str:
-    if not n:
-        return "—"
-    lo, hi = wilson(k, n)
-    return f"{k}/{n} = {100 * k / n:.1f} % ({interval(lo, hi)})"
-
-
-def paired(clean: dict, noisy: dict, field: int) -> str:
+def paired(clean: dict, noisy: dict, field: int) -> tuple[int, int, int, int]:
+    """Чисто, искажено, потерял, нашел — по одним и тем же фрагментам эталона."""
     keys = sorted(noisy)
-    a = sum(clean[k][field] for k in keys)
-    b = sum(noisy[k][field] for k in keys)
-    lost = sum(clean[k][field] and not noisy[k][field] for k in keys)
-    gained = sum(noisy[k][field] and not clean[k][field] for k in keys)
-    return f"{a} → {b} | {lost} / {gained}"
+    return (
+        sum(clean[k][field] for k in keys),
+        sum(noisy[k][field] for k in keys),
+        sum(clean[k][field] and not noisy[k][field] for k in keys),
+        sum(noisy[k][field] and not clean[k][field] for k in keys),
+    )
 
 
 def report(args) -> int:
@@ -360,13 +362,16 @@ def report(args) -> int:
         "",
         "Тот же детектор (v5) и замороженный агент (`agent-final`) на искаженных копиях «Своих "
         "сценариев» и hidden-v1: опечатки, латиница, разбивка номеров, латинские буквы вместо "
-        "русских — только в репликах пользователя. Методика — docstring `scripts/perturb.py`, план — "
-        "`docs/tasks/robustness-plan.md`.",
+        "русских — только в репликах пользователя. Виды искажений — docstring `scripts/perturb.py`, "
+        "план — `docs/tasks/robustness-plan.md`.",
         "",
-        "Сравнение парное, по фрагментам эталона pii/sensitive в репликах пользователя: «чисто → "
-        "искажено» — сколько фрагментов нашел детектор и сколько осталось под маской после агента; "
-        "«потерял / нашел» — фрагменты, которые были и пропали, и наоборот. Точность агента — по "
-        "находкам каждой версии, без пар: находки двух версий не совпадают по границам.",
+        "Сравнение парное, по фрагментам эталона pii/sensitive в репликах пользователя. Для каждого "
+        "фрагмента смотрим, нашел ли его детектор (пересечение с принятой сущностью) и остался ли он "
+        "под маской после агента: пересекается с сущностью, которую агент не снял, или с пропуском, "
+        "который агент подтвердил или отдал человеку. «Чисто → искажено» — число таких фрагментов в "
+        "двух версиях; «потерял / нашел» — фрагменты, которые были и пропали, и наоборот. Точность "
+        "агента — по находкам каждой версии отдельно, с интервалами Уилсона: находки двух версий "
+        "не совпадают по границам, попарно их не сопоставить.",
         "",
         "| Набор | Искажение | Фрагментов | Детектор нашел | Потерял / нашел | Под маской после "
         "агента | Потерял / нашел | Точность агента, чисто | Точность агента, искажено "
@@ -392,11 +397,13 @@ def report(args) -> int:
                 if (t := r.get("telemetry") or {}).get("cost")
             )
             median = f"{caps[len(caps) // 2]:,.0f}".replace(",", " ") if caps else "—"
-            lines.append(
-                f"| {name} | {variant} | {len(noisy)} | {paired(clean, noisy, 0)} "
-                f"| {paired(clean, noisy, 1)} | {share(sum(map(ok, base)), len(base))} "
-                f"| {share(sum(map(ok, good)), len(good))} | {median} | {len(rows) - len(good)} |"
-            )
+            cells = [name, variant, str(len(noisy))]
+            for field in (0, 1):  # детектор нашел, под маской после агента
+                was, now, lost, gained = paired(clean, noisy, field)
+                cells += [f"{was} → {now}", f"{lost} / {gained}"]
+            cells += [share(sum(map(ok, base)), len(base)), share(sum(map(ok, good)), len(good))]
+            cells += [median, str(len(rows) - len(good))]
+            lines.append("| " + " | ".join(cells) + " |")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
     print("\n".join(lines))

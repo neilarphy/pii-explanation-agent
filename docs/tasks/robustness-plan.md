@@ -13,10 +13,10 @@
 
 | Файл | Виды | Диалогов | Правок | Из них в эталоне |
 |---|---|---|---|---|
-| `scenarios-v1-noise-v1.jsonl` | все четыре | 65 из 65 | 427 | 114 |
+| `scenarios-v1-noise-v1.jsonl` | все четыре | 65 из 65 | 422 | 109 |
 | `scenarios-v1-typos-v1.jsonl` | опечатки | 58 из 65 | 151 | 12 |
 | `scenarios-v1-translit-v1.jsonl` | латиница | 11 из 65 | 11 | 11 |
-| `scenarios-v1-spacing-v1.jsonl` | разбивка номеров | 45 из 65 | 80 | 80 |
+| `scenarios-v1-spacing-v1.jsonl` | разбивка номеров | 40 из 65 | 75 | 75 |
 | `scenarios-v1-homoglyph-v1.jsonl` | латинские буквы вместо русских | 62 из 65 | 198 | 22 |
 | `hidden-v1-noise-v1.jsonl` | все четыре | 35 из 35 | 243 | 80 |
 | `hidden-v1-typos-v1.jsonl` | опечатки | 32 из 35 | 96 | 35 |
@@ -26,34 +26,25 @@
 
 test-v1 не искажали: набор заморожен под финальный прогон.
 
-Копии scenarios-v1 содержат синтетические токены `sk_live_` из сценария secrets; исключение в
-`.gitleaks.toml` пропускает этот шаблон токена в `.jsonl` из `data/stress/`. Все копии собираются
-заново и совпадают байт в байт с закоммиченными (это проверяет тест):
-
-```bash
-for v in typos translit spacing homoglyph; do
-  uv run python -m scripts.perturb --in data/scenarios/scenarios-v1.jsonl --kinds $v \
-      --out data/stress/scenarios-v1-$v-v1.jsonl --seed 13
-done
-uv run python -m scripts.perturb --in data/scenarios/scenarios-v1.jsonl \
-    --kinds typos,translit,spacing,homoglyph --out data/stress/scenarios-v1-noise-v1.jsonl --seed 13
-```
+Копии пересобираются байт в байт (команда — `data/stress/README.md`, проверка — `tests/test_perturb.py`).
 
 ## Команды
 
 Детектор — тот же, что в финале (`docs/final-protocol.md`): профиль `pii-ru-en-v5`, сервис на GPU.
-Агент — замороженный (`agent-final`): перед запуском `git diff agent-final -- backend/` должен быть
-пустым. Ответы агента на чистые наборы уже есть (`runs/v5-dev/`), повторно их не считаем.
+Агент — замороженный (`agent-final`): перед запуском
+`git diff agent-final -- backend/agent backend/schemas backend/detectors` должен быть пустым.
+Ответы агента на чистые наборы уже есть (`runs/v5-dev/`), повторно их не считаем.
 
 ```bash
 P=N:/pii-runtime/detectors/backend/detectors/config/profile.toml   # профиль pii-ru-en-v5
 URL=http://127.0.0.1:8010/v1/detect
 
-# 0. Сервис — тот же детектор: на чистом наборе находки совпадают с runs/detector-v5/.
-#    Если различаются сущности (а не последние знаки score) — стоп, поднят не тот детектор.
+# 0. Сервис — тот же детектор: на чистом наборе сущности совпадают с runs/detector-v5/
+#    (сравниваем только log.entities, без score). Не совпали — стоп, поднят не тот детектор.
 uv run python -m scripts.run_detector --scenarios data/scenarios/scenarios-v1.jsonl --profile $P \
     --url $URL --out runs/stress/logs-scenarios-v1-clean.jsonl
-cmp runs/stress/logs-scenarios-v1-clean.jsonl runs/detector-v5/scenarios-v1.jsonl
+uv run python -c "import json, sys; e = lambda p: [r['log']['entities'] for r in map(json.loads, open(p, encoding='utf-8'))]; sys.exit(e(sys.argv[1]) != e(sys.argv[2]))" \
+    runs/stress/logs-scenarios-v1-clean.jsonl runs/detector-v5/scenarios-v1.jsonl && echo совпадает
 
 # 1. Детектор на всех искаженных копиях: GPU, несколько минут, LLM не нужна.
 for s in scenarios-v1 hidden-v1; do for v in noise typos translit spacing homoglyph; do
@@ -61,9 +52,13 @@ for s in scenarios-v1 hidden-v1; do for v in noise typos translit spacing homogl
       --url $URL --out runs/stress/logs-$s-$v.jsonl
 done; done
 
-# 2. Агент сначала на копиях со всеми искажениями. --dry-run — точное число находок до трат.
+# 2а. Сколько находок на копиях со всеми искажениями — без вызовов LLM.
 for s in scenarios-v1 hidden-v1; do
   uv run python -m scripts.run_set --logs runs/stress/logs-$s-noise.jsonl --out runs/stress/$s-noise.jsonl --dry-run
+done
+
+# 2б. Если находок не больше ≈ 1.2 × оценки (таблица «Цена»: 313 и 122) — запуск агента.
+for s in scenarios-v1 hidden-v1; do
   uv run python -m scripts.run_set --logs runs/stress/logs-$s-noise.jsonl --out runs/stress/$s-noise.jsonl \
       --max-caps 700000
 done
@@ -78,27 +73,20 @@ done
 uv run python -m scripts.perturb --report
 ```
 
-Сравнение идет по фрагментам эталона pii/sensitive в репликах пользователя: нашел ли их детектор на
-чистом и искаженном диалоге и остались ли они под маской после агента; сколько потеряно и сколько
-добавилось. Точность агента считается по находкам каждой версии отдельно: на искаженном тексте
-детектор дает другие находки, попарно их не сопоставить.
+Сравнение (`--report`) — парное по фрагментам эталона; методика — в шапке отчета.
 
 ## Цена
 
 Детектор работает на своей GPU и LLM не тратит. Агент — около 2 000 капсов на находку (`docs/costs.md`:
-2 251 на `v5-dev/scenarios-v1`, 1 860 на `v5-dev/hidden-v1`, 2 044 на `final/test-v1`). Число находок
-ниже — по чистым прогонам тех же диалогов; на искаженном тексте детектор может найти больше или
-меньше, поэтому закладываем запас 20 % и смотрим `--dry-run`.
+2 251 на `v5-dev/scenarios-v1`, 1 860 на `v5-dev/hidden-v1`). Число находок ниже — по чистым прогонам
+тех же диалогов; на искаженном тексте детектор может найти больше или меньше, поэтому закладываем
+запас 20 % и сверяемся с `--dry-run`.
 
 | Прогон агента | Находок, оценка | Капсов, млн |
 |---|---|---|
 | scenarios-v1, все искажения | 261 | ≈ 0.59 |
 | hidden-v1, все искажения | 102 | ≈ 0.19 |
-| scenarios-v1, четыре вида по отдельности | 241 + 50 + 190 + 252 = 733 | ≈ 1.65 |
+| scenarios-v1, четыре вида по отдельности | 241 + 50 + 161 + 252 = 704 | ≈ 1.58 |
 | hidden-v1, четыре вида по отдельности | 93 + 52 + 16 + 102 = 263 | ≈ 0.49 |
 
-Шаги 2 и 4 — около 0.8 млн капсов, с запасом 1 млн. Все пять копий обоих наборов — около 2.9 млн.
-
-Для сравнения в объеме scenarios-v1 + test-v1 (если команда решит исказить и test-v1): одна копия со
-всеми искажениями — 261 + 271 = 532 находки × ≈ 2 000 ≈ 1.1 млн капсов (по фактическим ценам наборов
-0.59 + 0.55 = 1.14 млн); все пять копий — около 4.3 млн.
+Шаг 2 — около 0.8 млн капсов, с запасом 1 млн. Все пять копий обоих наборов — около 2.9 млн.
