@@ -15,3 +15,27 @@
 
 Удлиненные логи (`runs/stress/logs-*.jsonl`, 1–2 МБ) в репозиторий не кладем: они собираются заново
 `scripts.stress build` и совпадают байт в байт (md5 `588b658a…` для +10 тыс., `32b6d474…` для +30 тыс.).
+
+## Искаженные копии своих наборов
+
+`<набор>-<вид>-v1.jsonl` — копии `data/scenarios/scenarios-v1.jsonl` и `hidden-v1.jsonl` с опечатками
+(`typos`), латиницей в именах и почте (`translit`), другой разбивкой номеров (`spacing`), латинскими
+буквами вместо похожих русских (`homoglyph`) и всеми четырьмя сразу (`noise`). Формат строки тот же,
+что в `data/scenarios/`, плюс поле `perturbation` со списком правок. Эталон пересчитан и указывает на
+искаженный текст. Копии scenarios-v1 содержат синтетические токены `sk_live_` из сценария secrets;
+`.gitleaks.toml` пропускает их в `.jsonl` из `data/stress/`.
+
+Пересборка (совпадает байт в байт, это проверяет `tests/test_perturb.py`):
+
+```bash
+for s in scenarios-v1 hidden-v1; do
+  for v in typos translit spacing homoglyph; do
+    uv run python -m scripts.perturb --in data/scenarios/$s.jsonl --kinds $v \
+        --out data/stress/$s-$v-v1.jsonl --seed 13
+  done
+  uv run python -m scripts.perturb --in data/scenarios/$s.jsonl \
+      --kinds typos,translit,spacing,homoglyph --out data/stress/$s-noise-v1.jsonl --seed 13
+done
+```
+
+План прогона и цена — `docs/tasks/robustness-plan.md`.

@@ -5,9 +5,9 @@
 useDefault = true
 
 [[allowlists]]
-description = "синтетические токены sk_live_ в сценариях и в материалах разметки из них"
+description = "синтетические токены sk_live_ в сценариях, их искаженных копиях и в материалах разметки из них"
 condition = "AND"
-paths = ['''^data/scenarios/.*\.jsonl$''', '''^data/labeling/.*\.(csv|html)$''', '''^runs/.*\.(jsonl|json|md|csv|txt)$''']
+paths = ['''^data/scenarios/.*\.jsonl$''', '''^data/stress/.*\.jsonl$''', '''^data/labeling/.*\.(csv|html)$''', '''^runs/.*\.(jsonl|json|md|csv|txt)$''']
 regexes = ['''sk_live_[0-9a-f]{32}''']
 
 [[allowlists]]
