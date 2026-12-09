@@ -36,6 +36,18 @@ for s in scenarios-v1 hidden-v1; do
   uv run python -m scripts.perturb --in data/scenarios/$s.jsonl \
       --kinds typos,translit,spacing,homoglyph --out data/stress/$s-noise-v1.jsonl --seed 13
 done
+uv run python -m scripts.perturb --in data/scenarios/ambiguous-v1.jsonl \
+    --out data/stress/ambiguous-v1-noise-v1.jsonl --seed 13
+```
+
+`redmadrobot-80.jsonl` — 80 случайных диалогов redmadrobot (seed 13) без изменений, взяты из лога
+детектора v5 (`runs/detector-v5/redmadrobot.jsonl`, в git его нет); `redmadrobot-80-noise-v1.jsonl` —
+их копия со всеми четырьмя искажениями. Выборка и копия собраны одной командой; копия пересобирается из
+выборки байт в байт:
+
+```bash
+uv run python -m scripts.perturb --in runs/detector-v5/redmadrobot.jsonl --sample 80 \
+    --clean-out data/stress/redmadrobot-80.jsonl --out data/stress/redmadrobot-80-noise-v1.jsonl --seed 13
 ```
 
 План прогона и цена — `docs/tasks/robustness-plan.md`.

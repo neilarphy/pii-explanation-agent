@@ -75,6 +75,28 @@ uv run python -m scripts.perturb --report
 
 Сравнение (`--report`) — парное по фрагментам эталона; методика — в шапке отчета.
 
+## Еще два набора (9.12)
+
+Свои наборы синтетические, поэтому добавлены 80 случайных диалогов redmadrobot и `ambiguous-v1`
+(копии — `data/stress/README.md`). У redmadrobot чистая выборка прогнана заново: в `runs/v5-dev/` ответы
+только на отобранные находки, а парному сравнению нужны все находки диалога.
+
+```bash
+uv run python -m scripts.run_detector --scenarios data/stress/redmadrobot-80.jsonl --profile $P \
+    --url $URL --out runs/stress/logs-redmadrobot-80-clean.jsonl   # сущности = runs/detector-v5/
+for s in redmadrobot-80 ambiguous-v1; do
+  uv run python -m scripts.run_detector --scenarios data/stress/$s-noise-v1.jsonl --profile $P \
+      --url $URL --out runs/stress/logs-$s-noise.jsonl
+done
+for s in redmadrobot-80-clean redmadrobot-80-noise ambiguous-v1-noise; do
+  uv run python -m scripts.run_set --logs runs/stress/logs-$s.jsonl --out runs/stress/$s.jsonl \
+      --max-caps 700000
+done
+```
+
+Факт: 203 + 216 находок redmadrobot — 1.02 млн капсов (2 328 и 2 559 на находку), 41 находка
+`ambiguous-v1` — 0.28 млн (около 6 800 на находку: неоднозначные числа агент разбирает дольше).
+
 ## Цена
 
 Детектор работает на своей GPU и LLM не тратит. Агент — около 2 000 капсов на находку (`docs/costs.md`:
