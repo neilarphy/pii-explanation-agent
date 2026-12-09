@@ -1,0 +1,77 @@
+# Автодеплой: после зеленого CI на push в main заходит на сервер по SSH, обновляет код и
+# пересобирает контейнеры. Демо-данные не перезагружает. Настройка — docs/deploy.md, «Автодеплой».
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy
+    # выключен, пока в репо нет переменной DEPLOY_ENABLED=true (Settings → Variables)
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      # после CI — ровно проверенный коммит, при ручном запуске — текущий origin/main
+      DEPLOY_REF: ${{ github.event.workflow_run.head_sha || 'origin/main' }}
+    steps:
+      - name: Prepare SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then echo "::error::не задан секрет $name"; exit 1; fi
+          done
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$RUNNER_TEMP/deploy_key"
+          chmod 600 "$RUNNER_TEMP/deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Update and restart
+        run: |
+          ssh -i "$RUNNER_TEMP/deploy_key" \
+            -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "bash -s -- $(printf '%q %q' "$DEPLOY_PATH" "$DEPLOY_REF")" <<'EOF'
+          set -euo pipefail
+          cd "$1"
+          git fetch --prune origin
+          git checkout main
+          git merge --ff-only "$2"
+          git log -1 --oneline
+          docker compose up -d --build
+          docker image prune -f
+          docker compose ps
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8100/api/health; then echo; exit 0; fi
+            sleep 2
+          done
+          echo "приложение не ответило на /api/health за минуту" >&2
+          docker compose logs --tail=100 app >&2
+          exit 1
+          EOF
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/deploy_key"

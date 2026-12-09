@@ -1773,6 +1773,15 @@ pre.md {
   font-family: var(--sans);
 }
 
+/* узкий экран: viewBox в пикселях, размер текста — настоящий */
+.line-chart.narrow .axis {
+  font-size: 11px;
+}
+
+.line-chart.narrow .point-label {
+  font-size: 12px;
+}
+
 /* гантели: участник эксперимента, без агента → с агентом */
 .db-rows {
   display: grid;
@@ -1940,6 +1949,37 @@ pre.md {
 .db-row.main .db-delta.extra {
   color: var(--ink);
   font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  /* гантели: колонки подписей уже, шкале больше места; подписи оси через одну, иначе слипаются */
+  .db-row {
+    grid-template-columns: 56px 1fr 40px;
+    gap: 10px;
+  }
+
+  .db-rows:not(.wide-right) .db-axis span.minor {
+    display: none;
+  }
+
+  /* гантели с длинной подписью справа: имя и значение в строку, шкала под ними на всю ширину */
+  .db-rows.wide-right .db-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+
+  .db-rows.wide-right .db-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .db-rows.wide-right .db-axis {
+    grid-column: 1 / -1;
+  }
+
+  .db-rows.wide-right .db-row.axis > span {
+    display: none;
+  }
 }
 
 /* сводка: шапка с выбором набора, числа, адресаты, список проблем и markdown рядом */
