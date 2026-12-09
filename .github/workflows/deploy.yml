@@ -18,10 +18,12 @@ concurrency:
 jobs:
   deploy:
     name: deploy
+    # выключен, пока в репо нет переменной DEPLOY_ENABLED=true (Settings → Variables)
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push')
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

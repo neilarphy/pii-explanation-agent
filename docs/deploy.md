@@ -112,13 +112,16 @@ Settings → Secrets and variables → Actions → New repository secret (или
 | `DEPLOY_SSH_KEY` | приватный ключ из шага 2 |
 | `DEPLOY_KNOWN_HOSTS` | вывод `ssh-keyscan -t ed25519 <host>` с локальной машины; отпечаток (`ssh-keygen -lf -` на этот вывод) должен совпасть с шагом 3 |
 
+Пока переменная репозитория `DEPLOY_ENABLED` не равна `true`, деплой пропускается. Включить после
+секретов: `gh variable set DEPLOY_ENABLED --body true`.
+
 ### Запуск, логи, отключение
 
 ```bash
 gh workflow run deploy.yml                 # ручной деплой текущего main (или Actions → Deploy → Run workflow)
 gh run list --workflow deploy.yml          # последние запуски
 gh run view <id> --log                     # лог запуска; на сервере — docker compose logs -f app
-gh workflow disable deploy.yml             # выключить автодеплой; включить — gh workflow enable deploy.yml
+gh variable set DEPLOY_ENABLED --body false  # выключить автодеплой; включить — --body true
 ```
 
 Откат — `git revert` коммита в `main`: после CI он доедет на сервер тем же путем.
