@@ -1,20 +1,11 @@
 """Две версии детектора на одних наборах: F1 и ошибки по адресатам «до / после» — без LLM.
 
     uv run python -m scripts.detector_compare --old runs/detector-v5 --new runs/detector-v6 \\
-        --out docs/reports/metrics/detector-v5-v6.md
+        --out docs/reports/metrics/detector-v5-v6-compare.md
 
-Логи — <папка>/<набор>.jsonl (scripts/run_detector.py, в git их нет: там тексты датасетов). Набор,
-лога которого нет в одной из папок, пропускается с пометкой в отчете.
-
-Что считается:
-- F1 детектора в схемах и видах разметки `evaluation/span_eval.py` (как в scripts/detector_metrics.py);
-  у разницы type F1 — 95 % интервал парного кластерного бутстрапа по сессиям;
-- ошибки детектора по адресатам: каждую находку `build_cases` сверяем с автоэталоном
-  `evaluation.metrics.expected`. Ложное срабатывание — на того, кто фрагмент принял; пропуск — на того,
-  кто его отклонил (модель или правило, как в `backend/agent/recommend.py`). Пропуск, который
-  детектор не видел вовсе, — на «никто»: отдельно найденные кодом и не найденные никем.
-
-Эталон обеих версий — из нового лога: так обе считаются по одной разметке.
+Логи — <папка>/<набор>.jsonl (scripts/run_detector.py, в git их нет). Набор без лога в одной из папок
+пропускается. Как считаются F1 и ошибки по адресатам — в шапке отчета. Эталон обеих версий — из нового
+лога: так обе считаются по одной разметке.
 """
 
 import argparse
@@ -42,7 +33,6 @@ DATASETS = {  # название → файл лога в папке
     "redmadrobot": "redmadrobot.jsonl",
 }
 SHOWN_VIEWS = ("профиль", "все ПДн")
-OUT = Path("docs/reports/metrics/detector-compare.md")
 
 CODE_ONLY = "никто (нашел только код)"  # находка scan: детектор фрагмент не видел
 NOBODY = "никто (нет находки)"  # эталонная ПДн, которую не нашли ни детектор, ни код
@@ -124,20 +114,33 @@ def addressees(records: list[Record]) -> set[str]:
     return {name for _, log, _ in records for name in (log.model.id, *(r.id for r in log.rules))}
 
 
-def worse(rows: list[Row], known: set[str]) -> list[str]:
-    """Адресаты, у которых выросло число ложных срабатываний или пропусков; known — адресаты
-    старой версии (новое правило помечается)."""
+def worse(rows: list[Row], known: set[str], old: Errors, new: Errors) -> list[str]:
+    """Адресаты, у которых выросло число ложных срабатываний или пропусков, и итог набора рядом.
+
+    known — адресаты старой версии: адресат не из них помечается как новый."""
+    totals = {
+        "ложных": (old.false_positive, new.false_positive),
+        "пропусков": (old.missed, new.missed),
+    }
     out = []
     for r in rows:
-        grew = [
-            f"{label} {a} → {b}"
-            for label, (a, b) in (("ложных", r.fp), ("пропусков", r.missed))
-            if b > a
-        ]
-        if grew:
-            fresh = r.who not in known and not r.who.startswith("никто")
-            out.append(f"`{r.who}`{' (новое)' if fresh else ''}: " + ", ".join(grew))
+        grew = [label for label, (a, b) in (("ложных", r.fp), ("пропусков", r.missed)) if b > a]
+        if not grew:
+            continue
+        own = {"ложных": r.fp, "пропусков": r.missed}
+        fresh = r.who not in known | {CODE_ONLY, NOBODY, UNKNOWN}
+        out.append(
+            f"`{r.who}`{' (новое)' if fresh else ''}: "
+            + ", ".join(f"{label} {own[label][0]} → {own[label][1]}" for label in grew)
+            + " (всего по набору "
+            + ", ".join(f"{label} {totals[label][0]} → {totals[label][1]}" for label in grew)
+            + ")"
+        )
     return out
+
+
+def _texts(session: Session) -> list[tuple[int, str]]:
+    return [(m.turn, m.text) for m in session.messages]
 
 
 def pair(old_path: Path, new_path: Path) -> tuple[list[Record], list[Record], list[str]]:
@@ -150,9 +153,11 @@ def pair(old_path: Path, new_path: Path) -> tuple[list[Record], list[Record], li
         notes.append(
             f"сессий в старом логе {len(old)}, в новом {len(new)}; сравниваются {len(common)} общих"
         )
-    texts = sum(old[s.id][0] != s for s, _, _ in common)
+    texts = sum(_texts(old[s.id][0]) != _texts(s) for s, _, _ in common)
     if texts:
-        notes.append(f"текст в логах различается (сессий: {texts}) — сравнение по ним неточно")
+        notes.append(
+            f"текст реплик в логах различается (сессий: {texts}) — сравнение по ним неточно"
+        )
     relabeled = sum(set(old[s.id][2]) != set(gold) for s, _, gold in common)
     if relabeled:
         notes.append(f"эталон в старом логе другой (сессий: {relabeled}) — взят из нового")
@@ -181,8 +186,8 @@ def f(x: float) -> str:
     return f"{x:.2f}"
 
 
-def signed(x: float, digits: int = 2) -> str:
-    return f"{x:+.{digits}f}" if round(x, digits) else f"{0:.{digits}f}"
+def signed(x: float) -> str:
+    return f"{x:+.2f}" if round(x, 2) else "0.00"
 
 
 def change(a: int, b: int) -> str:
@@ -196,7 +201,7 @@ def f1_rows(name: str, old: list[Record], new: list[Record]) -> tuple[list[str],
     for view in (v for v in VIEWS if v.name in SHOWN_VIEWS):
         a, b = evaluate(old, view, annotated), evaluate(new, view, annotated)
         if not b.schemes["type"].possible:
-            continue  # ПДн в эталоне нет (спорные числа): F1 не определен
+            continue  # в эталоне только спорные спаны (ambiguous-v1): F1 не определен
         lo, hi = delta_interval(a, b)
         d = b.schemes["type"].f() - a.schemes["type"].f()
         if round(d, 2) < 0:
@@ -238,10 +243,8 @@ def errors_section(name: str, old: Errors, new: Errors, rows: list[Row]) -> list
     return [*lines, ""]
 
 
-def profile(path: Path) -> str:
-    for _, _, log, _ in load_records(path):
-        return f"`{log.profile}` (модель `{log.model.id}`, порог {log.model.accept_threshold})"
-    return "—"
+def profile(log: DetectionLog) -> str:
+    return f"`{log.profile}` (модель `{log.model.id}`, порог {log.model.accept_threshold})"
 
 
 def main() -> int:
@@ -249,19 +252,22 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--old", type=Path, required=True, help="папка с логами старой версии")
     parser.add_argument("--new", type=Path, required=True, help="папка с логами новой версии")
-    parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--out", type=Path, required=True, help="файл отчета (.md)")
     args = parser.parse_args()
 
     f1_lines, sections, worse_lines, drops, skipped, notes = [], [], [], [], [], []
-    first: tuple[Path, Path] | None = None
+    first: tuple[DetectionLog, DetectionLog] | None = None
     for name, file in DATASETS.items():
         old_path, new_path = args.old / file, args.new / file
         missing = [p.as_posix() for p in (old_path, new_path) if not p.exists()]
         if missing:
             skipped.append(f"- {name}: нет {', '.join(missing)} — набор пропущен")
             continue
-        first = first or (old_path, new_path)
         old, new, pair_notes = pair(old_path, new_path)
+        if not new:
+            skipped.append(f"- {name}: общих сессий нет — набор пропущен")
+            continue
+        first = first or (old[0][1], new[0][1])
         notes += [f"- {name}: {n}" for n in pair_notes]
 
         lines, dropped = f1_rows(name, old, new)
@@ -275,7 +281,7 @@ def main() -> int:
         e_old, e_new = addressee_errors(old), addressee_errors(new)
         rows = addressee_rows(e_old, e_new)
         sections += errors_section(name, e_old, e_new, rows)
-        worse_lines += [f"- {name}: {w}" for w in worse(rows, addressees(old))]
+        worse_lines += [f"- {name}: {w}" for w in worse(rows, addressees(old), e_old, e_new)]
         print(f"{name}: {len(new)} сессий")
 
     if first is None:
@@ -289,12 +295,14 @@ def main() -> int:
         f"- стало: {profile(first[1])}, логи `{args.new.as_posix()}`.",
         "",
         "Считается без LLM: `uv run python -m scripts.detector_compare --old "
-        f"{args.old.as_posix()} --new {args.new.as_posix()}`. Эталон обеих версий — из нового лога.",
+        f"{args.old.as_posix()} --new {args.new.as_posix()} --out {args.out.as_posix()}`. "
+        "Эталон обеих версий — из нового лога.",
         "",
         "## Что стало хуже",
         "",
-        "Адресаты, у которых выросло число ложных срабатываний или пропусков (пометка «новое» — "
-        "правила в старой версии не было):",
+        "Адресаты, у которых выросло число ложных срабатываний или пропусков; в скобках — итог "
+        "набора. «Новое» — такого rule_id нет в старой версии (в т. ч. новая версия правила). "
+        "Находка двух адресатов считается у обоих: рост у правила может не менять итог набора.",
         "",
         *(worse_lines or ["- нет"]),
         "",
@@ -308,7 +316,8 @@ def main() -> int:
         "Схема type — спаны пересеклись и тип совпал, strict — границы и тип совпали точно; покрытие "
         "маски — доля символов ПДн под маской. Разметка «профиль» — только типы профиля, которые набор "
         "размечает; «все ПДн» — типы вне профиля считаются пропусками. В скобках — 95 % интервал "
-        "разницы, парный кластерный бутстрап по сессиям (1000 повторов). Подробно — "
+        "разницы, парный кластерный бутстрап по сессиям (1000 повторов). Δ и интервал — до "
+        "округления, в единицах F1. Подробно — "
         "[docs/metrics.md](../../metrics.md).",
         "",
         "| Набор | Разметка | Спанов ПДн | type F1 было | стало | Δ | strict F1 | Покрытие маски |",
@@ -321,7 +330,8 @@ def main() -> int:
         "Ложное срабатывание записывается тому, кто фрагмент принял, пропуск — тому, кто кандидата "
         "отклонил: модели (ее id) или правилу (`rule_id`). Это те же адресаты, которым агент пишет "
         "правки (`backend/agent/recommend.py`). Находка, которую приняли и модель, и правило, "
-        "считается у обоих; итоги над таблицами — по находкам. «Никто» — пропуски, которых детектор "
+        "считается у обоих; итоги над таблицами — по находкам (пропуски «нет находки» — по эталонным "
+        "спанам). «Никто» — пропуски, которых детектор "
         "не видел: их нашел только код агента (контрольные суммы и форматы) или не нашел никто — "
         "эталонные ПДн без находки. Спорные находки (эталон ambiguous) не считаются ни ошибкой, ни "
         "верной находкой.",

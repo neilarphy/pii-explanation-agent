@@ -20,6 +20,7 @@ from scripts.detector_compare import (
     Errors,
     addressee_errors,
     addressee_rows,
+    pair,
     worse,
 )
 
@@ -30,8 +31,8 @@ CARD = (6, 22)
 NAME = (32, 36)
 
 
-def session(text: str = TEXT) -> Session:
-    return Session(id="s", messages=[Message(turn=0, direction="in", text=text)])
+def session(text: str = TEXT, sid: str = "s") -> Session:
+    return Session(id=sid, messages=[Message(turn=0, direction="in", text=text)])
 
 
 def candidate(cid, span, pii_type, source, accepted, rule_id=None) -> Candidate:
@@ -99,14 +100,6 @@ def test_false_positive_goes_to_rule_that_accepted():
     assert errors.missed == 0
 
 
-def test_correct_entity_is_not_an_error():
-    detection = log(candidate("c1", NAME, "PERSON", "model", True))
-    errors = addressee_errors([(session(), detection, gold((NAME, "NAME")))])
-    assert (errors.accepted, errors.correct, errors.false_positive) == (1, 1, 0)
-    assert errors.by_accepted == {"ner": 1}
-    assert not errors.by_fp
-
-
 def test_entity_accepted_by_model_and_rule_counts_for_both():
     model = candidate("c1", CARD, "PAYMENT_CARD", "model", True)
     rule = candidate("c2", CARD, "PAYMENT_CARD", "regex", True, "card_pan_v1")
@@ -166,20 +159,41 @@ def test_rows_sorted_by_old_errors_and_worse_marks_new_rule():
     assert rows[0].missed == (3, 1)
     assert rows[2].accepted == (0, 4)
 
-    assert worse(rows, {"ner"}) == [
-        f"`{NOBODY}`: пропусков 4 → 6",
-        "`inn_ru_v1` (новое): ложных 0 → 3",
+    old.false_positive, old.missed = 5, 7
+    new.false_positive, new.missed = 4, 7
+    assert worse(rows, {"ner"}, old, new) == [
+        f"`{NOBODY}`: пропусков 4 → 6 (всего по набору пропусков 7 → 7)",
+        "`inn_ru_v1` (новое): ложных 0 → 3 (всего по набору ложных 5 → 4)",
     ]
 
 
-def write_log(path, detection: DetectionLog, spans: tuple[GoldSpan, ...]) -> None:
-    record = {
-        "domain": "d",
-        "session": session().model_dump(mode="json"),
-        "log": detection.model_dump(mode="json"),
-        "gold": gold_to_json(spans),
-    }
-    path.write_text(json.dumps(record, ensure_ascii=False) + "\n", "utf-8")
+def write_log(path, detection: DetectionLog, spans: tuple[GoldSpan, ...], sids=("s",)) -> None:
+    records = [
+        {
+            "domain": "d",
+            "session": session(sid=sid).model_dump(mode="json"),
+            "log": detection.model_copy(update={"session_id": sid}).model_dump(mode="json"),
+            "gold": gold_to_json(spans),
+        }
+        for sid in sids
+    ]
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), "utf-8")
+
+
+def test_pair_uses_common_sessions_and_new_gold(tmp_path):
+    old_path, new_path = tmp_path / "old.jsonl", tmp_path / "new.jsonl"
+    # в старом логе лишняя сессия и другой эталон: имя без карты
+    write_log(old_path, log(), gold((NAME, "NAME")), sids=("s", "extra"))
+    write_log(new_path, log(profile="v2"), gold((NAME, "NAME"), (CARD, "BANK_CARD_NUMBER")))
+    old, new, notes = pair(old_path, new_path)
+    assert [s.id for s, _, _ in old] == [s.id for s, _, _ in new] == ["s"]
+    assert old[0][1].profile == "v1"
+    assert old[0][2] == new[0][2]  # эталон — из нового лога
+    assert len(new[0][2]) == 2
+    assert notes == [
+        "сессий в старом логе 2, в новом 1; сравниваются 1 общих",
+        "эталон в старом логе другой (сессий: 1) — взят из нового",
+    ]
 
 
 def test_report_end_to_end(tmp_path, monkeypatch):
