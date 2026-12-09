@@ -60,3 +60,65 @@ docker compose down                          # остановить (тома с
 ```
 
 Сменить пароль: новый хэш в `.env`, затем `docker compose up -d caddy`.
+
+## Автодеплой
+
+Workflow `.github/workflows/deploy.yml` запускается после успешного CI на push в `main` (после
+слияния PR) и вручную. Он заходит на сервер по SSH и в каталоге репозитория выполняет
+`git fetch --prune`, `git checkout main`, перемотку на проверенный в CI коммит (`git merge --ff-only`,
+при ручном запуске — на `origin/main`) и `docker compose up -d --build`, затем удаляет висячие образы
+и проверяет `docker compose ps` и `curl http://127.0.0.1:8100/api/health` (до минуты ожидания).
+Если приложение не ответило, в лог выводятся последние строки `docker compose logs app`, запуск
+помечается ошибкой. Демо-данные при деплое не перезагружаются, база в томе `pgdata` остается.
+Деплои идут по одному: следующий ждет окончания текущего.
+
+### Однократная настройка сервера
+
+Под пользователем `deploy`:
+
+```bash
+# 1. отдельный ключ только для GitHub Actions; restrict запрещает проброс портов, агента и pty
+ssh-keygen -t ed25519 -N '' -C github-actions-deploy -f ~/.ssh/github_deploy
+printf 'restrict %s\n' "$(cat ~/.ssh/github_deploy.pub)" >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+
+# 2. вывести приватный ключ, скопировать целиком (с BEGIN/END) в секрет DEPLOY_SSH_KEY,
+#    затем удалить его с сервера: копия остается только в секретах GitHub
+cat ~/.ssh/github_deploy
+rm ~/.ssh/github_deploy
+
+# 3. отпечаток ключа сервера — для сверки со строкой в DEPLOY_KNOWN_HOSTS
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+Требования к серверу: пользователь `deploy` в группе `docker`, `git pull` в каталоге репозитория
+работает без пароля (репозиторий публичный, клон по HTTPS), есть `curl`, в рабочей копии нет
+локальных правок (`git status` чистый, `.env` в git не входит) — иначе перемотка остановится с
+ошибкой и сервис останется на прежней версии.
+
+### Секреты репозитория
+
+Settings → Secrets and variables → Actions → New repository secret (или `gh secret set ИМЯ`):
+
+| Секрет | Значение |
+|---|---|
+| `DEPLOY_HOST` | IP или имя сервера |
+| `DEPLOY_USER` | `deploy` |
+| `DEPLOY_PATH` | `/home/deploy/pii-explanation-agent` |
+| `DEPLOY_SSH_KEY` | приватный ключ из шага 2 |
+| `DEPLOY_KNOWN_HOSTS` | вывод `ssh-keyscan -t ed25519 <host>` с локальной машины; отпечаток (`ssh-keygen -lf -` на этот вывод) должен совпасть с шагом 3 |
+
+Если какого-то секрета нет, запуск сразу завершается ошибкой с его именем.
+
+### Запуск, логи, отключение
+
+```bash
+gh workflow run deploy.yml                 # ручной деплой текущего main (или Actions → Deploy → Run workflow)
+gh run list --workflow deploy.yml          # последние запуски
+gh run view <id> --log                     # лог запуска; на сервере — docker compose logs -f app
+gh workflow disable deploy.yml             # выключить автодеплой; включить — gh workflow enable deploy.yml
+```
+
+Workflow с триггером `workflow_run` берется из ветки `main`, поэтому автодеплой начинает работать
+после слияния PR с этим файлом. Откат — `git revert` коммита в `main`: после CI он доедет на сервер
+тем же путем.
