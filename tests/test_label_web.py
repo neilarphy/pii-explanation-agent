@@ -1,8 +1,12 @@
 import csv
+import json
+import threading
+import urllib.request
+from http.server import ThreadingHTTPServer
 
 import pytest
 
-from scripts.label_web import Sheet, read_csv
+from scripts.label_web import HINTS_V2, Sheet, handler, read_csv
 
 HEADER = [
     "item",
@@ -43,3 +47,17 @@ def test_refuses_sheet_with_changed_source_column(tmp_path):
     _write(out, [_row("r01", "исправлено")])
     with pytest.raises(SystemExit):
         Sheet(source, out)
+
+
+def test_rubric_v2_hints_reach_the_page(tmp_path):
+    source, out = tmp_path / "sheet.csv", tmp_path / "sheet-x.csv"
+    _write(source, [_row("r01", "привет")])
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler(Sheet(source, out), b"", HINTS_V2))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{server.server_port}/api/rows"
+        with urllib.request.urlopen(url, timeout=5) as response:
+            data = json.loads(response.read())
+    finally:
+        server.shutdown()
+    assert data["questions"] == HINTS_V2 and data["rows"][0]["item"] == "r01"

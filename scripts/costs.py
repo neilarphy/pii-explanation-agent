@@ -99,7 +99,10 @@ class Run:
 
 
 def iteration_of(path: Path) -> str:
-    top = path.parts[path.parts.index("runs") + 1] if "runs" in path.parts else path.parts[0]
+    parts = path.parts[path.parts.index("runs") + 1 :] if "runs" in path.parts else path.parts
+    top = parts[0]
+    if parts[:2] == ("review", "judge-kappa-v2"):
+        return "12"  # судья по рубрике v2 на второй разметке (docs/judge-rubric-v2.md)
     if top.startswith("judge-iter7"):
         return "7"
     if top.startswith("judge"):

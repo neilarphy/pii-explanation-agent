@@ -5,7 +5,15 @@ from pathlib import Path
 
 from backend.agent.cases import build_cases
 from backend.schemas import AgentAnswer, DetectionLog, Session
-from evaluation.judge import cohen_kappa, judge_messages, parse_verdicts
+from evaluation.judge import (
+    CITATIONS_V2,
+    JUDGE_PROMPT,
+    JUDGE_PROMPT_V2,
+    RECOMMENDATION_V2,
+    cohen_kappa,
+    judge_messages,
+    parse_verdicts,
+)
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "docs" / "examples"
 
@@ -56,3 +64,31 @@ def test_judge_does_not_see_evidence_added_by_code():
 def test_cohen_kappa():
     assert cohen_kappa([(1, 1), (0, 0), (1, 1), (0, 0)]) == 1.0
     assert cohen_kappa([(1, 0), (0, 1), (1, 0), (0, 1)]) == -1.0
+
+
+def test_rubric_v1_is_default():
+    session = Session.model_validate_json((EXAMPLES / "session.json").read_text("utf-8"))
+    log = DetectionLog.model_validate_json((EXAMPLES / "detection_log.json").read_text("utf-8"))
+    answer = AgentAnswer.model_validate(
+        json.loads((EXAMPLES / "agent_answers.json").read_text("utf-8"))[0]
+    )
+    case = build_cases(log, session)[0]
+    system, _ = judge_messages(case, session, log, answer)
+    assert system["content"] == JUDGE_PROMPT
+    assert "2. citations_ok — цитаты относятся к делу: первая — сама находка" in JUDGE_PROMPT
+    system, _ = judge_messages(case, session, log, answer, rubric="v2")
+    assert system["content"] == JUDGE_PROMPT_V2
+
+
+def test_rubric_v2_prompt():
+    assert CITATIONS_V2 in JUDGE_PROMPT_V2 and RECOMMENDATION_V2 in JUDGE_PROMPT_V2
+    assert "цитаты относятся к делу" not in JUDGE_PROMPT_V2  # критерии v1 заменены
+    assert "1. faithful — каждое утверждение" in JUDGE_PROMPT_V2  # остальное как в v1
+    assert "Отдельно — verdict_ok" in JUDGE_PROMPT_V2
+    # рекомендация зависит от вердикта: судья пишет verdict_ok первым
+    assert '{"verdict_ok": 0|1, "faithful"' in JUDGE_PROMPT_V2
+
+
+def test_rubric_v2_text_is_the_same_for_people():
+    doc = (EXAMPLES.parent / "tasks" / "judge-kappa-v2.md").read_text("utf-8")
+    assert CITATIONS_V2 in doc and RECOMMENDATION_V2 in doc
