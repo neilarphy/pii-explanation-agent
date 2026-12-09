@@ -9,6 +9,10 @@
 
 - [reports/metrics/detector.md](reports/metrics/detector.md) — детектор во всех схемах подсчета
   (`uv run python -m scripts.detector_metrics`);
+- [reports/metrics/detector-v1-v5-compare.md](reports/metrics/detector-v1-v5-compare.md) — две версии
+  детектора «до / после»: F1 и ошибки по адресатам правок
+  (`uv run python -m scripts.detector_compare --old runs/detector --new runs/detector-v5
+  --out docs/reports/metrics/detector-v1-v5-compare.md`);
 - [reports/metrics/agent.md](reports/metrics/agent.md) — агент: интервалы, бейзлайн, срезы
   (`uv run python -m scripts.agent_slices`).
 
