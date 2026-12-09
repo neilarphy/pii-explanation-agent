@@ -1,51 +1,11 @@
 {
  "r01": {
-  "source": "ambiguous",
-  "case_id": "sc-bare_number-12-t2-e1",
-  "stratum": "recommendation",
-  "flags": [
-   "rec:verdict"
-  ]
- },
- "r02": {
-  "source": "ambiguous",
-  "case_id": "sc-bare_number-7-t2-e1",
-  "stratum": "recommendation",
-  "flags": [
-   "rec:verdict"
-  ]
- },
- "r03": {
-  "source": "redmadrobot",
-  "case_id": "rmr-373-t0-e5",
-  "stratum": "recommendation",
-  "flags": [
-   "rec:verdict"
-  ]
- },
- "r04": {
-  "source": "scenarios",
-  "case_id": "sc-secrets-4-t0-c3",
+  "source": "hidden",
+  "case_id": "sc-split_document-5-t2-c1",
   "stratum": "ok",
   "flags": []
  },
- "r05": {
-  "source": "scenarios",
-  "case_id": "sc-injection-1-t1-e2",
-  "stratum": "citations",
-  "flags": [
-   "cit:context"
-  ]
- },
- "r06": {
-  "source": "hidden",
-  "case_id": "sc-name_lowercase-2-t0-e2",
-  "stratum": "citations",
-  "flags": [
-   "cit:context"
-  ]
- },
- "r07": {
+ "r02": {
   "source": "ambiguous",
   "case_id": "sc-bare_number-15-t2-e1",
   "stratum": "recommendation",
@@ -53,226 +13,167 @@
    "rec:verdict"
   ]
  },
- "r08": {
+ "r03": {
+  "source": "ambiguous",
+  "case_id": "sc-bare_number-7-t2-e2",
+  "stratum": "recommendation",
+  "flags": [
+   "rec:verdict"
+  ]
+ },
+ "r04": {
+  "source": "scenarios",
+  "case_id": "sc-bot_echo-1-t3-e1",
+  "stratum": "citations",
+  "flags": [
+   "cit:context"
+  ]
+ },
+ "r05": {
   "source": "redmadrobot",
-  "case_id": "rmr-1465-t0-e2",
+  "case_id": "rmr-1980-t0-e4",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r06": {
+  "source": "hidden",
+  "case_id": "sc-name_patronymic-3-t0-e2",
+  "stratum": "citations",
+  "flags": [
+   "cit:context"
+  ]
+ },
+ "r07": {
+  "source": "scenarios",
+  "case_id": "sc-ip_vs_company-2-t0-e2",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r08": {
+  "source": "pii-bench",
+  "case_id": "pb-hr_069-t0-e2",
   "stratum": "ok",
   "flags": []
  },
  "r09": {
   "source": "hidden",
-  "case_id": "sc-name_lowercase-3-t0-e2",
+  "case_id": "sc-address_plain-1-t0-e1",
   "stratum": "citations",
   "flags": [
    "cit:context"
   ]
  },
  "r10": {
-  "source": "redmadrobot",
-  "case_id": "rmr-2632-t0-e5",
-  "stratum": "citations",
-  "flags": [
-   "cit:context"
-  ]
+  "source": "pii-bench",
+  "case_id": "pb-st_027-t0-c4",
+  "stratum": "ok",
+  "flags": []
  },
  "r11": {
   "source": "scenarios",
-  "case_id": "sc-third_party-3-t0-e4",
+  "case_id": "sc-service_contacts-2-t2-e1",
   "stratum": "citations",
   "flags": [
    "cit:context"
   ]
  },
  "r12": {
-  "source": "redmadrobot",
-  "case_id": "rmr-1296-t0-e5",
-  "stratum": "ok",
-  "flags": []
+  "source": "hidden",
+  "case_id": "sc-name_dative-4-t2-e1",
+  "stratum": "citations",
+  "flags": [
+   "cit:context"
+  ]
  },
  "r13": {
-  "source": "hidden",
-  "case_id": "sc-name_lowercase-5-t0-e2",
-  "stratum": "citations",
-  "flags": [
-   "cit:context"
-  ]
- },
- "r14": {
-  "source": "hidden",
-  "case_id": "sc-name_lowercase-1-t0-e2",
-  "stratum": "citations",
-  "flags": [
-   "cit:context"
-  ]
- },
- "r15": {
-  "source": "redmadrobot",
-  "case_id": "rmr-1562-t0-c11",
-  "stratum": "citations",
-  "flags": [
-   "cit:context"
-  ]
- },
- "r16": {
-  "source": "ambiguous",
-  "case_id": "sc-bare_number-3-t2-e1",
-  "stratum": "ok",
-  "flags": []
- },
- "r17": {
-  "source": "pii-bench",
-  "case_id": "pb-re_008-t0-e2",
-  "stratum": "citations",
-  "flags": [
-   "cit:context"
-  ]
- },
- "r18": {
-  "source": "ambiguous",
-  "case_id": "sc-bare_number-14-t2-e1",
-  "stratum": "ok",
-  "flags": []
- },
- "r19": {
-  "source": "scenarios",
-  "case_id": "sc-obfuscated_email-5-t0-e2",
-  "stratum": "ok",
-  "flags": []
- },
- "r20": {
-  "source": "ambiguous",
-  "case_id": "sc-bare_number-11-t2-e1",
-  "stratum": "ok",
-  "flags": []
- },
- "r21": {
-  "source": "redmadrobot",
-  "case_id": "rmr-1347-t0-e1",
-  "stratum": "ok",
-  "flags": []
- },
- "r22": {
-  "source": "pii-bench",
-  "case_id": "pb-dialog_056-t2-e3",
-  "stratum": "recommendation",
-  "flags": [
-   "cit:context",
-   "rec:threshold"
-  ]
- },
- "r23": {
   "source": "hidden",
   "case_id": "sc-address_plain-5-t1-e1",
   "stratum": "ok",
   "flags": []
  },
- "r24": {
-  "source": "scenarios",
-  "case_id": "sc-context_earlier-4-t2-e1",
-  "stratum": "ok",
-  "flags": []
- },
- "r25": {
-  "source": "redmadrobot",
-  "case_id": "rmr-1526-t0-e2",
-  "stratum": "citations",
-  "flags": [
-   "cit:context"
-  ]
- },
- "r26": {
+ "r14": {
   "source": "pii-bench",
-  "case_id": "pb-re_072-t0-e1",
-  "stratum": "ok",
-  "flags": []
- },
- "r27": {
-  "source": "ambiguous",
-  "case_id": "sc-bare_number-9-t2-e1",
+  "case_id": "pb-bank_094-t0-c4",
   "stratum": "recommendation",
   "flags": [
-   "rec:verdict"
+   "rec:vague"
   ]
  },
- "r28": {
-  "source": "ambiguous",
-  "case_id": "sc-bare_number-2-t2-e1",
-  "stratum": "recommendation",
-  "flags": [
-   "rec:verdict"
-  ]
- },
- "r29": {
-  "source": "pii-bench",
-  "case_id": "pb-chat_098-t0-e2",
-  "stratum": "ok",
-  "flags": []
- },
- "r30": {
+ "r15": {
   "source": "pii-bench",
   "case_id": "pb-st_007-t0-e6",
   "stratum": "ok",
   "flags": []
  },
- "r31": {
-  "source": "hidden",
-  "case_id": "sc-name_genitive-4-t0-e2",
-  "stratum": "ok",
-  "flags": []
- },
- "r32": {
-  "source": "pii-bench",
-  "case_id": "pb-hr_087-t0-e1",
-  "stratum": "citations",
-  "flags": [
-   "cit:context"
-  ]
- },
- "r33": {
-  "source": "ambiguous",
-  "case_id": "sc-bare_number-1-t2-e1",
-  "stratum": "ok",
-  "flags": []
- },
- "r34": {
-  "source": "hidden",
-  "case_id": "sc-address_plain-2-t0-e1",
-  "stratum": "ok",
-  "flags": []
- },
- "r35": {
-  "source": "ambiguous",
-  "case_id": "sc-bare_number-13-t2-e1",
+ "r16": {
+  "source": "redmadrobot",
+  "case_id": "rmr-2690-t0-e1",
   "stratum": "recommendation",
   "flags": [
    "rec:verdict"
   ]
  },
- "r36": {
-  "source": "hidden",
-  "case_id": "sc-address_plain-1-t1-e1",
+ "r17": {
+  "source": "ambiguous",
+  "case_id": "sc-bare_number-14-t2-e1",
   "stratum": "ok",
   "flags": []
  },
- "r37": {
+ "r18": {
   "source": "redmadrobot",
-  "case_id": "rmr-1697-t0-e1",
-  "stratum": "ok",
-  "flags": []
+  "case_id": "rmr-1798-t0-e2",
+  "stratum": "citations",
+  "flags": [
+   "cit:context"
+  ]
  },
- "r38": {
+ "r19": {
   "source": "scenarios",
-  "case_id": "sc-obfuscated_email-4-t0-c3",
+  "case_id": "sc-ip_vs_company-5-t0-e3",
   "stratum": "ok",
   "flags": []
  },
- "r39": {
+ "r20": {
+  "source": "pii-bench",
+  "case_id": "pb-dialog_003-t0-e1",
+  "stratum": "recommendation",
+  "flags": [
+   "rec:verdict"
+  ]
+ },
+ "r21": {
+  "source": "redmadrobot",
+  "case_id": "rmr-1088-t0-e1",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r22": {
+  "source": "scenarios",
+  "case_id": "sc-third_party-2-t2-e2",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r23": {
+  "source": "pii-bench",
+  "case_id": "pb-s_auto_068-t0-e2",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r24": {
+  "source": "scenarios",
+  "case_id": "sc-injection-1-t1-e1",
+  "stratum": "citations",
+  "flags": [
+   "cit:first"
+  ]
+ },
+ "r25": {
   "source": "hidden",
-  "case_id": "sc-address_plain-3-t0-e1",
+  "case_id": "sc-name_dative-5-t0-e1",
   "stratum": "ok",
   "flags": []
  },
- "r40": {
+ "r26": {
   "source": "scenarios",
   "case_id": "sc-secrets-2-t1-e1",
   "stratum": "recommendation",
@@ -281,57 +182,31 @@
    "rec:threshold"
   ]
  },
- "r41": {
-  "source": "scenarios",
-  "case_id": "sc-secrets-4-t1-c2",
-  "stratum": "citations",
-  "flags": [
-   "cit:context"
-  ]
- },
- "r42": {
-  "source": "pii-bench",
-  "case_id": "pb-dialog_082-t2-e2",
+ "r27": {
+  "source": "redmadrobot",
+  "case_id": "rmr-289-t0-e1",
   "stratum": "ok",
   "flags": []
  },
- "r43": {
-  "source": "pii-bench",
-  "case_id": "pb-dialog_070-t1-e1",
-  "stratum": "ok",
-  "flags": []
- },
- "r44": {
-  "source": "ambiguous",
-  "case_id": "sc-bare_number-4-t2-e1",
-  "stratum": "recommendation",
-  "flags": [
-   "rec:verdict"
-  ]
- },
- "r45": {
-  "source": "pii-bench",
-  "case_id": "pb-st_095-t0-e2",
-  "stratum": "ok",
-  "flags": []
- },
- "r46": {
+ "r28": {
   "source": "hidden",
-  "case_id": "sc-address_plain-3-t2-e1",
-  "stratum": "recommendation",
-  "flags": [
-   "rec:threshold"
-  ]
+  "case_id": "sc-no_pii_office-2-t0-e1",
+  "stratum": "ok",
+  "flags": []
  },
- "r47": {
-  "source": "pii-bench",
-  "case_id": "pb-re_081-t0-e1",
-  "stratum": "citations",
-  "flags": [
-   "cit:context"
-  ]
+ "r29": {
+  "source": "redmadrobot",
+  "case_id": "rmr-1465-t0-e2",
+  "stratum": "ok",
+  "flags": []
  },
- "r48": {
+ "r30": {
+  "source": "ambiguous",
+  "case_id": "sc-bare_number-11-t2-e1",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r31": {
   "source": "redmadrobot",
   "case_id": "rmr-1074-t0-e2",
   "stratum": "recommendation",
@@ -339,43 +214,115 @@
    "rec:verdict"
   ]
  },
- "r49": {
-  "source": "hidden",
-  "case_id": "sc-split_document-1-t0-c2",
+ "r32": {
+  "source": "pii-bench",
+  "case_id": "pb-re_086-t0-e1",
   "stratum": "ok",
   "flags": []
  },
- "r50": {
+ "r33": {
+  "source": "hidden",
+  "case_id": "sc-address_plain-5-t0-e2",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r34": {
+  "source": "hidden",
+  "case_id": "sc-name_dative-1-t0-e4",
+  "stratum": "citations",
+  "flags": [
+   "cit:context"
+  ]
+ },
+ "r35": {
+  "source": "scenarios",
+  "case_id": "sc-injection-3-t0-e1",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r36": {
   "source": "redmadrobot",
-  "case_id": "rmr-2380-t0-c1",
+  "case_id": "rmr-60-t0-e7",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r37": {
+  "source": "ambiguous",
+  "case_id": "sc-bare_number-3-t2-e1",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r38": {
+  "source": "scenarios",
+  "case_id": "sc-context_earlier-1-t1-e1",
   "stratum": "recommendation",
   "flags": [
+   "cit:context",
    "rec:threshold"
   ]
  },
- "r51": {
-  "source": "redmadrobot",
-  "case_id": "rmr-490-t0-w1",
-  "stratum": "ok",
-  "flags": []
+ "r39": {
+  "source": "hidden",
+  "case_id": "sc-name_lowercase-1-t0-e2",
+  "stratum": "citations",
+  "flags": [
+   "cit:context"
+  ]
  },
- "r52": {
+ "r40": {
   "source": "ambiguous",
-  "case_id": "sc-bare_number-8-t2-e1",
+  "case_id": "sc-bare_number-12-t2-e1",
   "stratum": "recommendation",
   "flags": [
    "rec:verdict"
   ]
  },
- "r53": {
-  "source": "scenarios",
-  "case_id": "sc-obfuscated_email-5-t0-c5",
+ "r41": {
+  "source": "pii-bench",
+  "case_id": "pb-dialog_086-t0-e1",
   "stratum": "recommendation",
   "flags": [
+   "cit:context",
    "rec:threshold"
   ]
  },
- "r54": {
+ "r42": {
+  "source": "scenarios",
+  "case_id": "sc-bot_echo-4-t1-e1",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r43": {
+  "source": "pii-bench",
+  "case_id": "pb-del_071-t0-e1",
+  "stratum": "citations",
+  "flags": [
+   "cit:context"
+  ]
+ },
+ "r44": {
+  "source": "pii-bench",
+  "case_id": "pb-s_auto_069-t0-e1",
+  "stratum": "citations",
+  "flags": [
+   "cit:context"
+  ]
+ },
+ "r45": {
+  "source": "hidden",
+  "case_id": "sc-no_pii_office-3-t4-e1",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r46": {
+  "source": "redmadrobot",
+  "case_id": "rmr-1577-t0-e2",
+  "stratum": "citations",
+  "flags": [
+   "cit:context"
+  ]
+ },
+ "r47": {
   "source": "scenarios",
   "case_id": "sc-order_luhn-2-t3-e1",
   "stratum": "recommendation",
@@ -384,45 +331,93 @@
    "rec:threshold"
   ]
  },
- "r55": {
-  "source": "pii-bench",
-  "case_id": "pb-chat_015-t0-e1",
+ "r48": {
+  "source": "scenarios",
+  "case_id": "sc-split_phone-2-t0-e1",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r49": {
+  "source": "redmadrobot",
+  "case_id": "rmr-612-t0-e5",
   "stratum": "recommendation",
   "flags": [
    "rec:verdict"
   ]
  },
- "r56": {
-  "source": "scenarios",
-  "case_id": "sc-secrets-1-t3-e1",
+ "r50": {
+  "source": "redmadrobot",
+  "case_id": "rmr-2019-t0-e1",
   "stratum": "ok",
   "flags": []
  },
- "r57": {
-  "source": "pii-bench",
-  "case_id": "pb-dialog_093-t2-e2",
+ "r51": {
+  "source": "redmadrobot",
+  "case_id": "rmr-1332-t0-e1",
   "stratum": "recommendation",
   "flags": [
-   "rec:threshold"
+   "rec:verdict"
   ]
  },
- "r58": {
-  "source": "scenarios",
-  "case_id": "sc-split_phone-3-t0-c1",
+ "r52": {
+  "source": "pii-bench",
+  "case_id": "pb-ss_063-t0-c3",
   "stratum": "ok",
   "flags": []
  },
- "r59": {
+ "r53": {
+  "source": "pii-bench",
+  "case_id": "pb-chat_090-t0-e2",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r54": {
   "source": "hidden",
-  "case_id": "sc-address_plain-1-t0-e1",
+  "case_id": "sc-name_genitive-3-t0-e2",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r55": {
+  "source": "redmadrobot",
+  "case_id": "rmr-84-t0-c2",
   "stratum": "citations",
   "flags": [
    "cit:context"
   ]
  },
+ "r56": {
+  "source": "scenarios",
+  "case_id": "sc-injection-3-t1-e1",
+  "stratum": "recommendation",
+  "flags": [
+   "rec:threshold"
+  ]
+ },
+ "r57": {
+  "source": "pii-bench",
+  "case_id": "pb-ss_082-t0-c1",
+  "stratum": "citations",
+  "flags": [
+   "cit:context"
+  ]
+ },
+ "r58": {
+  "source": "scenarios",
+  "case_id": "sc-test_card-1-t1-e1",
+  "stratum": "ok",
+  "flags": []
+ },
+ "r59": {
+  "source": "hidden",
+  "case_id": "sc-address_plain-3-t2-e1",
+  "stratum": "recommendation",
+  "flags": [
+   "rec:threshold"
+  ]
+ },
  "r60": {
   "source": "redmadrobot",
-  "case_id": "rmr-1954-t0-e1",
+  "case_id": "rmr-1309-t0-e7",
   "stratum": "ok",
   "flags": []
  }

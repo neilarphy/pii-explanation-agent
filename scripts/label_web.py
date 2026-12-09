@@ -27,22 +27,20 @@ DIR = Path("data/labeling/judge-kappa-v1")
 SCORES = ["faithful", "citations_ok", "recommendation_ok", "verdict_ok"]
 EDITABLE = [*SCORES, "comment"]
 # Подсказки на экране для рубрики v2 — сжатые пункты из evaluation/judge.py; у v1 они в label_web.html.
-QUESTIONS = {
-    "v1": {},
-    "v2": {
-        "citations_ok": (
-            "Рубрика v2, первое «нет» — 0: а) цитаты есть; б) первая — из реплики находки и "
-            "содержит фрагмент целиком, соседние слова можно; в) все, что объяснение говорит о "
-            "переписке за пределами фрагмента, процитировано; г) остальные цитаты относятся к "
-            "объяснению. Верность вердикта здесь не оцениваешь."
-        ),
-        "recommendation_ok": (
-            "Рубрика v2, первое «нет» — 0: а) вердикт false_positive или missed_pii и "
-            "verdict_ok = 1; б) адресат участвовал в находке (для пропуска можно и новое правило "
-            "в профиле); в) названо, какие фрагменты и что с ними сделать; г) порог не меняется, "
-            "целый тип или тема не исключаются. n/a, если рекомендации нет."
-        ),
-    },
+HINTS_V2 = {
+    "citations_ok": (
+        "Рубрика v2, первое «нет» — 0: а) цитаты есть; б) первая — из реплики находки и "
+        "содержит фрагмент целиком, соседние слова можно; в) все, что объяснение говорит о "
+        "переписке за пределами фрагмента, процитировано; г) остальные цитаты относятся к "
+        "объяснению. Верность вердикта здесь не оцениваешь."
+    ),
+    "recommendation_ok": (
+        "Рубрика v2, первое «нет» — 0: а) вердикт false_positive или missed_pii и он верен "
+        "(категория не важна); б) адресат участвовал в находке (для пропуска можно и новое "
+        "правило в профиле); в) названо, какие фрагменты и что с ними сделать; г) порог — только "
+        "с типом, значением и объяснением, почему другие находки не пострадают; целый тип или "
+        "тема не исключаются. n/a, если рекомендации нет."
+    ),
 }
 
 
@@ -123,9 +121,7 @@ def main() -> int:
     ap.add_argument("--name", required=True, help="твое имя латиницей: sheet-<name>.csv")
     ap.add_argument("--dir", type=Path, default=DIR)
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument(
-        "--rubric", choices=sorted(QUESTIONS), default="v1", help="подсказки к вопросам"
-    )
+    ap.add_argument("--rubric", choices=["v1", "v2"], default="v1", help="подсказки к вопросам")
     ap.add_argument("--check", action="store_true", help="проверить готовый лист и выйти")
     args = ap.parse_args()
     if args.check:
@@ -138,7 +134,7 @@ def main() -> int:
         return 0
     sheet = Sheet(args.dir / "sheet.csv", args.dir / f"sheet-{args.name}.csv")
     page = (Path(__file__).with_name("label_web.html")).read_bytes()
-    questions = QUESTIONS[args.rubric]
+    questions = HINTS_V2 if args.rubric == "v2" else {}
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler(sheet, page, questions))
     url = f"http://127.0.0.1:{args.port}"
     print(f"Разметка: {url}\nЛист: {sheet.out}\nРубрика: {args.rubric}")

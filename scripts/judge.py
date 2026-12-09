@@ -3,8 +3,7 @@
     uv run python -m scripts.judge --answers runs/iter2-domain/agent_answers.jsonl \\
         --logs runs/detector/pii-bench.jsonl --model claude-haiku-5.5 --sample 30
 
-Рубрика по умолчанию — v1 (на ней посчитаны прежние цифры); --rubric v2 — уточненные цитаты и
-рекомендация (evaluation/judge.py, docs/judge-rubric-v2.md).
+--rubric v2 — уточненные цитаты и рекомендация (docs/judge-rubric-v2.md), по умолчанию v1.
 """
 
 import argparse

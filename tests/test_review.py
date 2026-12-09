@@ -170,10 +170,11 @@ def _write_sources(tmp_path: Path, sessions: int = 10) -> list[str]:
     return specs
 
 
-def _export(tmp_path: Path, specs: list[str], out: str, seed: int = 21):
+def _export(tmp_path: Path, specs: list[str], out: str, seed: int = 21, exclude=()):
     from scripts.review import export
 
     args = argparse.Namespace(
+        exclude_key=list(exclude),
         source=specs,
         n=12,
         wrong_share=0.5,
@@ -193,11 +194,9 @@ def test_stratified_export_is_seeded_balanced_and_blind(tmp_path):
     specs = _write_sources(tmp_path)
     first, second = _export(tmp_path, specs, "a"), _export(tmp_path, specs, "b")
     other = _export(tmp_path, specs, "c", seed=22)
-    for name in (
-        "sheet.csv",
-        "key.json",
-    ):  # тот же seed — те же байты, другой seed — другой порядок
-        assert (first / name).read_bytes() == (second / name).read_bytes()
+    # тот же seed — те же байты, другой seed — другой порядок
+    assert (first / "sheet.csv").read_bytes() == (second / "sheet.csv").read_bytes()
+    assert (first / "key.json").read_bytes() == (second / "key.json").read_bytes()
     assert (first / "key.json").read_bytes() != (other / "key.json").read_bytes()
 
     key = json.loads((first / "key.json").read_text("utf-8"))
@@ -206,9 +205,8 @@ def test_stratified_export_is_seeded_balanced_and_blind(tmp_path):
         strata = [k["stratum"] for k in key.values() if k["source"] == source]
         assert len(strata) == 12
         assert (strata.count("recommendation"), strata.count("citations")) == (3, 3)
-    assert all(
-        (k["stratum"] == "ok") == (k["flags"] == []) for k in key.values()
-    )  # страта следует из признаков
+    ok = [k for k in key.values() if k["stratum"] == "ok"]
+    assert all(k["flags"] == [] for k in ok) and len(ok) == 12  # страта следует из признаков
 
     with (first / "sheet.csv").open(encoding="utf-8-sig", newline="") as handle:
         rows = list(csv.reader(handle))
@@ -221,3 +219,48 @@ def test_stratified_export_is_seeded_balanced_and_blind(tmp_path):
 
     subset = (tmp_path / "subsets" / "a" / "alpha.jsonl").read_text("utf-8").splitlines()
     assert len(subset) == 12 and all("telemetry" not in json.loads(line) for line in subset)
+
+
+def test_export_takes_per_source_n_and_skips_sessions_of_old_key(tmp_path):
+    alpha, beta = _write_sources(tmp_path)
+    first = _export(tmp_path, [alpha, beta + ",6"], "a")
+    key = json.loads((first / "key.json").read_text("utf-8"))
+    assert sum(k["source"] == "beta" for k in key.values()) == 6
+
+    old = tmp_path / "old-key.json"  # прежний набор: в нем сессии alpha-000…alpha-004
+    old.write_text(json.dumps({f"r{i}": {"case_id": f"alpha-{i:03d}-t0-e1"} for i in range(5)}))
+    second = _export(tmp_path, [alpha], "b", exclude=[old])
+    sessions = {
+        k["case_id"].rsplit("-t", 1)[0]
+        for k in json.loads((second / "key.json").read_text("utf-8")).values()
+    }
+    assert sessions.isdisjoint({f"alpha-{i:03d}" for i in range(5)})
+
+
+def test_uncertain_gold_ignores_category():
+    from scripts.review import _correct
+
+    row = {"expected": "uncertain", "expected_category": "ambiguous", "got": "uncertain"}
+    assert _correct(row | {"got_category": "pii"})
+    assert not _correct(row | {"got": "false_positive", "got_category": "none"})
+
+
+def test_recommendation_agreement_on_rows_with_agreed_verdict():
+    from scripts.review import together
+
+    sheets = {  # r1 и r2: вердикт у всех верен; r3: один не согласен с вердиктом
+        name: {
+            "r1": {"verdict_ok": 1, "recommendation_ok": 1},
+            "r2": {"verdict_ok": 1, "recommendation_ok": 0},
+            "r3": {"verdict_ok": int(name != "c"), "recommendation_ok": int(name != "c")},
+        }
+        for name in "abc"
+    }
+    judge = {
+        "r1": {"recommendation_ok": 1},
+        "r2": {"recommendation_ok": 0},
+        "r3": {"recommendation_ok": 1},
+    }
+    rows = together(sheets, judge)
+    assert rows[-2].startswith("| recommendation_ok | ") and "| 3 | 100% |" in rows[-2]
+    assert rows[-1].startswith("| recommendation_ok, все verdict_ok = 1 | 1.00 | 2 | 100% |")

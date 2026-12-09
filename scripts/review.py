@@ -18,10 +18,11 @@
         --judge-dir runs/review/judge-kappa-v1
 
     # второй раунд (рубрика v2): страты по признакам вероятного «нет» вместо доли неверных,
-    # по --source на каждый dev-набор; полная команда — docs/judge-rubric-v2.md
+    # по --source на каждый dev-набор (третье поле — свое n); полная команда — docs/judge-rubric-v2.md
     uv run python -m scripts.review export --out-dir data/labeling/judge-kappa-v2 \\
-        --stratify risk --risk-share 0.5 --n 12 --seed 21 \\
-        --source scenarios=runs/v5-dev/scenarios-v1.jsonl,runs/detector-v5/scenarios-v1.jsonl
+        --stratify risk --risk-share 0.5 --n 13 --seed 21 \\
+        --exclude-key data/labeling/judge-kappa-v1/key.json \\
+        --source scenarios=runs/v5-dev/scenarios-v1.jsonl,runs/detector-v5/scenarios-v1.jsonl,14
 
 Человек ставит в колонках faithful / citations_ok / recommendation_ok / verdict_ok 1 или 0
 (для рекомендации — n/a, если её нет), в comment — что не так. Инструкция — README.md в папке набора
@@ -40,9 +41,10 @@ from pathlib import Path
 
 from backend.agent.cases import Case
 from backend.agent.prompt import build_messages
+from backend.agent.recommend import _source as source_id
 from backend.schemas import DetectionLog
 from evaluation.judge import cohen_kappa
-from scripts.judge import find_case, load_context
+from scripts.judge import _CASE_ID, find_case, load_context
 
 QUESTIONS = ["faithful", "citations_ok", "recommendation_ok", "verdict_ok"]
 _DIRECTION = {"in": "пользователь", "out": "бот"}
@@ -60,10 +62,15 @@ _COLUMNS = [
 ]
 
 
-def _source(spec: str) -> tuple[str, Path, Path]:
+def _source(spec: str) -> tuple[str, Path, Path, int | None]:
+    """имя=ответы.jsonl,логи.jsonl[,n] — n для этого источника вместо общего --n."""
     name, paths = spec.split("=", 1)
-    answers, logs = paths.split(",")
-    return name, Path(answers), Path(logs)
+    answers, logs, *n = paths.split(",")
+    return name, Path(answers), Path(logs), int(n[0]) if n else None
+
+
+def _session(case_id: str) -> str:
+    return _CASE_ID.match(case_id)["session"]
 
 
 def _sheet_row(item: str, row: dict, context) -> list[str]:
@@ -91,11 +98,14 @@ def _sheet_row(item: str, row: dict, context) -> list[str]:
 
 
 def _correct(row: dict) -> bool:
+    if row["expected"] == "uncertain":  # у спорных случаев категория эталона — ambiguous
+        return row["got"] == "uncertain"
     return row["expected"] == row["got"] and row.get("expected_category") == row.get("got_category")
 
 
 # объяснение говорит о переписке за пределами фрагмента
 _CONTEXT = re.compile(r"реплик|контекст|пользовател|диалог|ранее|выше|рядом|упомина", re.IGNORECASE)
+_THRESHOLD = re.compile(r"(повысить|поднять|понизить|снизить|изменить)\s+порог")
 STRATA = ("recommendation", "citations", "ok")
 
 
@@ -118,14 +128,14 @@ def risk_flags(row: dict, case: Case, log: DetectionLog) -> list[str]:
         change = rec["change"].lower()
         if a["verdict"] not in ("false_positive", "missed_pii"):
             flags.append("rec:unneeded")  # пункт а
-        elif not _correct(row):
-            flags.append("rec:verdict")  # пункт а: вердикт неверен по эталону
-        accepted = {c.rule_id or log.model.id for c in case.candidates if c.decision == "accepted"}
-        if a["verdict"] == "false_positive" and rec["target"] not in accepted:
+        elif row["expected"] != row["got"]:
+            flags.append("rec:verdict")  # пункт а: вердикт неверен по эталону, категория не важна
+        accepted = {source_id(c, log) for c in case.candidates if c.decision == "accepted"}
+        if accepted and a["verdict"] == "false_positive" and rec["target"] not in accepted:
             flags.append("rec:target")  # пункт б
         if len(change.split()) < 8:
             flags.append("rec:vague")  # пункт в
-        if rec["kind"] == "threshold" or "порог" in change:
+        if rec["kind"] == "threshold" or _THRESHOLD.search(change):
             flags.append("rec:threshold")  # пункт г
     return flags
 
@@ -153,15 +163,22 @@ def pick_by_risk(rows: list[dict], strata: list[str], n: int, share: float) -> l
     return picked + spare[: n - len(picked)]
 
 
+def _read_key(path: Path) -> dict:
+    return json.loads(path.read_text("utf-8"))
+
+
 def export(args) -> None:
     rng = random.Random(args.seed)
     picked: list[tuple[str, dict, dict]] = []  # (источник, строка ответа, контекст)
     risk: dict[tuple[str, str], list[str]] = {}  # (источник, case_id) → признаки
     subsets = args.subsets / args.out_dir.name
     subsets.mkdir(parents=True, exist_ok=True)
-    for name, answers, logs in map(_source, args.source):
+    # сессии прежних наборов (и примеров рубрики из них) не повторяем
+    seen = {_session(k["case_id"]) for p in args.exclude_key for k in _read_key(p).values()}
+    for name, answers, logs, count in map(_source, args.source):
+        n = count or args.n
         rows = [json.loads(line) for line in answers.read_text("utf-8").splitlines()]
-        rows = [r for r in rows if r.get("answer")]
+        rows = [r for r in rows if r.get("answer") and _session(r["case_id"]) not in seen]
         rng.shuffle(rows)
         context = load_context(logs)
         if args.stratify == "risk":
@@ -169,11 +186,11 @@ def export(args) -> None:
                 case, _, log = find_case(r["case_id"], context)
                 risk[name, r["case_id"]] = risk_flags(r, case, log)
             strata = [stratum(risk[name, r["case_id"]]) for r in rows]
-            rows = pick_by_risk(rows, strata, args.n, args.risk_share)
+            rows = pick_by_risk(rows, strata, n, args.risk_share)
         else:
             # ошибок у сильного агента мало, а каппа на редком классе неустойчива — добираем неверные
-            wrong = [r for r in rows if not _correct(r)][: round(args.n * args.wrong_share)]
-            rows = wrong + [r for r in rows if _correct(r)][: args.n - len(wrong)]
+            wrong = [r for r in rows if not _correct(r)][: round(n * args.wrong_share)]
+            rows = wrong + [r for r in rows if _correct(r)][: n - len(wrong)]
         # подмножество — копия уже оплаченных ответов: без телеметрии scripts.costs не считает их дважды
         (subsets / f"{name}.jsonl").write_text(
             "".join(
@@ -305,11 +322,16 @@ def together(sheets: dict[str, dict], judge: dict) -> list[str]:
         "| Вопрос | Альфа людей | Пунктов с большинством | Совпало с судьей | Каппа [95%] |",
         "|---|---|---|---|---|",
     ]
-    for q in QUESTIONS:
-        alpha = krippendorff_alpha([[s.get(i, {}).get(q) for s in sheets.values()] for i in items])
+    # рекомендация зависит от вердикта: несогласие по вердикту переходит в нее, поэтому
+    # отдельно — строки, где все люди поставили verdict_ok = 1
+    agreed = [i for i in items if all(s.get(i, {}).get("verdict_ok") == 1 for s in sheets.values())]
+    rows = [(q, q, items) for q in QUESTIONS]
+    rows.append(("recommendation_ok", "recommendation_ok, все verdict_ok = 1", agreed))
+    for q, title, subset in rows:
+        alpha = krippendorff_alpha([[s.get(i, {}).get(q) for s in sheets.values()] for i in subset])
         pairs = [
             (m, j)
-            for i in items
+            for i in subset
             if (m := majority(sheets, i, q)) is not None
             and (j := judge.get(i, {}).get(q)) is not None
         ]
@@ -317,7 +339,7 @@ def together(sheets: dict[str, dict], judge: dict) -> list[str]:
             continue
         lo, hi = kappa_ci(pairs)
         lines.append(
-            f"| {q} | {'—' if alpha is None else f'{alpha:.2f}'} | {len(pairs)} "
+            f"| {title} | {'—' if alpha is None else f'{alpha:.2f}'} | {len(pairs)} "
             f"| {sum(x == y for x, y in pairs) / len(pairs):.0%} "
             f"| {cohen_kappa(pairs):.2f} [{lo:.2f}; {hi:.2f}] |"
         )
@@ -372,7 +394,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     e = sub.add_parser("export")
-    e.add_argument("--source", action="append", required=True, help="имя=ответы.jsonl,логи.jsonl")
+    e.add_argument(
+        "--source", action="append", required=True, help="имя=ответы.jsonl,логи.jsonl[,n]"
+    )
     e.add_argument("--n", type=int, default=15, help="ответов из каждого источника")
     e.add_argument("--wrong-share", type=float, default=0.5, help="доля неверных по эталону")
     e.add_argument(
@@ -382,6 +406,13 @@ def main() -> int:
         help="wrong — доля неверных по эталону (v1); risk — доля «вероятно нет» по рубрике v2",
     )
     e.add_argument("--risk-share", type=float, default=0.5, help="доля «вероятно нет» (risk)")
+    e.add_argument(
+        "--exclude-key",
+        type=Path,
+        action="append",
+        default=[],
+        help="key.json прежнего набора: его сессии не берем",
+    )
     e.add_argument("--seed", type=int, default=21)
     e.add_argument("--out-dir", type=Path, required=True)
     e.add_argument("--subsets", type=Path, default=Path("runs/review"))

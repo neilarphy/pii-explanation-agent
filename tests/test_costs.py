@@ -39,3 +39,13 @@ def test_judge_files_and_review_models(tmp_path):
     assert by["review/judge-kappa-v1/gemma.jsonl"].model == "gemma-3-12b-it"
     assert by["review/judge-kappa-v1/qwen30b.jsonl"].model == "qwen3-30b-a3b"
     assert by["review/judge-kappa-v1/gemma.jsonl"].iteration == "9"
+
+
+def test_judge_kappa_v2_runs_belong_to_iteration_12(tmp_path):
+    runs = tmp_path / "runs"
+    write(runs / "review" / "judge-kappa-v2" / "v2" / "judge-hidden.jsonl", [{"cost": 0.001}])
+    write(runs / "review" / "judge-kappa-v2" / "hidden.jsonl", [{"case_id": "x", "answer": {}}])
+    by = {r.step: r for r in collect(runs)}
+
+    assert list(by) == ["review/judge-kappa-v2/v2/judge-hidden.jsonl"]  # копии ответов не считаем
+    assert by["review/judge-kappa-v2/v2/judge-hidden.jsonl"].iteration == "12"
