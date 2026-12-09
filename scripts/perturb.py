@@ -303,9 +303,8 @@ def build(args) -> int:
     if unknown := set(kinds) - set(KINDS):
         raise SystemExit(f"неизвестные виды: {sorted(unknown)}; есть {', '.join(KINDS)}")
     rows = [json.loads(line) for line in args.src.read_text("utf-8").splitlines() if line.strip()]
-    rows = [
-        {k: v for k, v in r.items() if k != "log"} for r in rows
-    ]  # лог детектора → строка набора
+    # лог детектора → строка набора
+    rows = [{k: v for k, v in r.items() if k != "log"} for r in rows]
     if args.sample:
         keep = set(random.Random(args.seed).sample(range(len(rows)), args.sample))
         rows = [r for i, r in enumerate(rows) if i in keep]
