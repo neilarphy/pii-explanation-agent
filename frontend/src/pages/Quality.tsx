@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   api,
   ApiError,
@@ -172,12 +172,34 @@ function BarChart({ chart }: { chart: BarChartData }) {
   );
 }
 
-/** Линии по итерациям: ось Y от min до max (для линии ноль не обязателен), точки с подсказками. */
+/** Ширина элемента в CSS-пикселях; 0, пока не измерена. */
+function useWidth<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+/** Линии по итерациям: ось Y от min до max (для линии ноль не обязателен), точки с подсказками.
+ * На широком экране viewBox 900×300 масштабируется под карточку. На узком (меньше 600 px) масштаб
+ * уменьшил бы текст до 4–5 px, поэтому viewBox равен ширине в пикселях, подписи оси X короче и в два ряда. */
 function LineChart({ chart }: { chart: LineChartData }) {
-  const W = 900;
-  const H = 300;
-  const pad = { l: 56, r: 36, t: 24, b: 36 };
-  const inset = 34; // точки не прижаты к оси Y, подписи не налезают на деления
+  const [ref, width] = useWidth<SVGSVGElement>();
+  const narrow = width > 0 && width < 600;
+  const W = narrow ? Math.round(width) : 900;
+  const H = narrow ? 260 : 300;
+  const pad = narrow ? { l: 44, r: 24, t: 24, b: 48 } : { l: 56, r: 36, t: 24, b: 36 };
+  const inset = narrow ? 14 : 34; // точки не прижаты к оси Y, подписи не налезают на деления
+  const xLabel = (label: string, i: number) => {
+    if (!/^\d+$/.test(label)) return narrow ? label.split(",")[0] : label; // «итог, dev v5» → «итог»
+    return narrow && i > 0 ? label : `итерация ${label}`; // на узком слово «итерация» только у первой
+  };
   const xs = (i: number) => pad.l + inset + (i * (W - pad.l - inset - pad.r)) / (chart.x.length - 1);
   const ys = (v: number) => pad.t + ((chart.max - v) * (H - pad.t - pad.b)) / (chart.max - chart.min);
   const ticks: number[] = [];
@@ -187,7 +209,13 @@ function LineChart({ chart }: { chart: LineChartData }) {
       <Legend
         items={chart.series.map((s) => ({ name: s.name, className: `tone-${s.tone}${s.dashed ? " dashed" : ""}` }))}
       />
-      <svg className="line-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={chart.title}>
+      <svg
+        ref={ref}
+        className={narrow ? "line-chart narrow" : "line-chart"}
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={chart.title}
+      >
         {ticks.map((v) => (
           <g key={v}>
             <line className="grid" x1={pad.l} x2={W - pad.r} y1={ys(v)} y2={ys(v)} />
@@ -197,8 +225,8 @@ function LineChart({ chart }: { chart: LineChartData }) {
           </g>
         ))}
         {chart.x.map((label, i) => (
-          <text className="axis" key={label} x={xs(i)} y={H - 10} textAnchor="middle">
-            {/^\d+$/.test(label) ? `итерация ${label}` : label}
+          <text className="axis" key={label} x={xs(i)} y={narrow && i % 2 === 0 ? H - 26 : H - 10} textAnchor="middle">
+            {xLabel(label, i)}
           </text>
         ))}
         {chart.series.map((s) => (
@@ -217,10 +245,12 @@ function LineChart({ chart }: { chart: LineChartData }) {
           </g>
         ))}
         {chart.series.map((s) => {
-          // подписи только на концах линии: первая точка — снизу, последняя — сверху (у пунктира — снизу)
+          // подписи только на концах линии: первая точка — снизу, последняя — сверху (у пунктира — снизу);
+          // на узком экране одиночная точка подписана снизу, иначе подпись наезжает на соседнюю сверху
           const first = s.points[0];
           const last = s.points[s.points.length - 1];
           if (!first) return null;
+          const below = s.dashed || (narrow && s.points.length === 1);
           return (
             <g key={`${s.name}-labels`}>
               {s.points.length > 1 && (
@@ -231,7 +261,7 @@ function LineChart({ chart }: { chart: LineChartData }) {
               <text
                 className="point-label"
                 x={xs(last.x)}
-                y={s.dashed ? ys(last.value) + 24 : ys(last.value) - 14}
+                y={below ? ys(last.value) + 24 : ys(last.value) - 14}
                 textAnchor="middle"
               >
                 {last.text}
@@ -287,7 +317,8 @@ function Dumbbell({ chart }: { chart: DumbbellData }) {
           <span />
           <div className="db-axis">
             {ticks.map((v) => (
-              <span key={v} style={{ left: pos(v) }}>
+              // через одно деление от максимума: на узком экране эти подписи скрыты, чтобы не слипались
+              <span key={v} style={{ left: pos(v) }} className={(chart.max - v) % 20 ? "minor" : undefined}>
                 {v} %
               </span>
             ))}
