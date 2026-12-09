@@ -17,8 +17,15 @@
     uv run python -m scripts.review agreement --dir data/labeling/judge-kappa-v1 \\
         --judge-dir runs/review/judge-kappa-v1
 
+    # второй раунд (рубрика v2): страты по признакам вероятного «нет» вместо доли неверных,
+    # по --source на каждый dev-набор; полная команда — docs/judge-rubric-v2.md
+    uv run python -m scripts.review export --out-dir data/labeling/judge-kappa-v2 \\
+        --stratify risk --risk-share 0.5 --n 12 --seed 21 \\
+        --source scenarios=runs/v5-dev/scenarios-v1.jsonl,runs/detector-v5/scenarios-v1.jsonl
+
 Человек ставит в колонках faithful / citations_ok / recommendation_ok / verdict_ok 1 или 0
-(для рекомендации — n/a, если её нет), в comment — что не так. Инструкция — README.md в папке набора.
+(для рекомендации — n/a, если её нет), в comment — что не так. Инструкция — README.md в папке набора
+или docs/tasks/ (judge-kappa-labeling.md, judge-kappa-v2.md).
 """
 
 import argparse
@@ -31,7 +38,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from backend.agent.cases import Case
 from backend.agent.prompt import build_messages
+from backend.schemas import DetectionLog
 from evaluation.judge import cohen_kappa
 from scripts.judge import find_case, load_context
 
@@ -85,21 +94,95 @@ def _correct(row: dict) -> bool:
     return row["expected"] == row["got"] and row.get("expected_category") == row.get("got_category")
 
 
+# объяснение говорит о переписке за пределами фрагмента
+_CONTEXT = re.compile(r"реплик|контекст|пользовател|диалог|ранее|выше|рядом|упомина", re.IGNORECASE)
+STRATA = ("recommendation", "citations", "ok")
+
+
+def risk_flags(row: dict, case: Case, log: DetectionLog) -> list[str]:
+    """Признаки вероятного «нет» по пунктам рубрики v2 — по самому ответу, без LLM.
+
+    Ответов судьи на dev-прогонах v5 нет, поэтому страту «вероятно нет» отбирает код. Это фильтр
+    для выборки, а не оценка: оценку ставят люди и судья.
+    """
+    a, flags = row["answer"], []
+    citations = a["citations"]
+    if not citations:
+        flags.append("cit:none")  # пункт а
+    elif citations[0]["turn"] != case.turn or case.text not in citations[0]["quote"]:
+        flags.append("cit:first")  # пункт б
+    if len(citations) == 1 and _CONTEXT.search(a["explanation"]):
+        flags.append("cit:context")  # пункт в: ссылается на переписку, а цитата одна
+    rec = a.get("recommendation")
+    if rec:
+        change = rec["change"].lower()
+        if a["verdict"] not in ("false_positive", "missed_pii"):
+            flags.append("rec:unneeded")  # пункт а
+        elif not _correct(row):
+            flags.append("rec:verdict")  # пункт а: вердикт неверен по эталону
+        accepted = {c.rule_id or log.model.id for c in case.candidates if c.decision == "accepted"}
+        if a["verdict"] == "false_positive" and rec["target"] not in accepted:
+            flags.append("rec:target")  # пункт б
+        if len(change.split()) < 8:
+            flags.append("rec:vague")  # пункт в
+        if rec["kind"] == "threshold" or "порог" in change:
+            flags.append("rec:threshold")  # пункт г
+    return flags
+
+
+def stratum(flags: list[str]) -> str:
+    if any(f.startswith("rec:") for f in flags):
+        return "recommendation"
+    return "citations" if flags else "ok"
+
+
+def pick_by_risk(rows: list[dict], strata: list[str], n: int, share: float) -> list[dict]:
+    """n строк, из них round(n * share) — «вероятно нет», поровну по цитатам и рекомендации.
+
+    rows уже перемешаны. Если в одной страте не хватает строк, добираем из другой, затем из «ok»;
+    если не хватает «ok» — снова из рискованных.
+    """
+    by = {s: [r for r, x in zip(rows, strata, strict=True) if x == s] for s in STRATA}
+    risky = min(round(n * share), n)
+    cit = min(len(by["citations"]), risky // 2)
+    rec = min(len(by["recommendation"]), risky - cit)
+    cit = min(len(by["citations"]), risky - rec)
+    picked = by["recommendation"][:rec] + by["citations"][:cit]
+    picked += by["ok"][: n - len(picked)]
+    spare = by["recommendation"][rec:] + by["citations"][cit:]
+    return picked + spare[: n - len(picked)]
+
+
 def export(args) -> None:
     rng = random.Random(args.seed)
     picked: list[tuple[str, dict, dict]] = []  # (источник, строка ответа, контекст)
+    risk: dict[tuple[str, str], list[str]] = {}  # (источник, case_id) → признаки
     subsets = args.subsets / args.out_dir.name
     subsets.mkdir(parents=True, exist_ok=True)
     for name, answers, logs in map(_source, args.source):
         rows = [json.loads(line) for line in answers.read_text("utf-8").splitlines()]
         rows = [r for r in rows if r.get("answer")]
         rng.shuffle(rows)
-        # ошибок у сильного агента мало, а каппа на редком классе неустойчива — добираем неверные
-        wrong = [r for r in rows if not _correct(r)][: round(args.n * args.wrong_share)]
-        rows = wrong + [r for r in rows if _correct(r)][: args.n - len(wrong)]
         context = load_context(logs)
+        if args.stratify == "risk":
+            for r in rows:
+                case, _, log = find_case(r["case_id"], context)
+                risk[name, r["case_id"]] = risk_flags(r, case, log)
+            strata = [stratum(risk[name, r["case_id"]]) for r in rows]
+            rows = pick_by_risk(rows, strata, args.n, args.risk_share)
+        else:
+            # ошибок у сильного агента мало, а каппа на редком классе неустойчива — добираем неверные
+            wrong = [r for r in rows if not _correct(r)][: round(args.n * args.wrong_share)]
+            rows = wrong + [r for r in rows if _correct(r)][: args.n - len(wrong)]
+        # подмножество — копия уже оплаченных ответов: без телеметрии scripts.costs не считает их дважды
         (subsets / f"{name}.jsonl").write_text(
-            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), "utf-8"
+            "".join(
+                json.dumps({k: v for k, v in r.items() if k != "telemetry"}, ensure_ascii=False)
+                + "\n"
+                for r in rows
+            ),
+            "utf-8",
+            newline="\n",
         )
         picked += [(name, r, context) for r in rows]
     rng.shuffle(picked)  # источники вперемешку: разметчик не знает, чей ответ
@@ -107,15 +190,22 @@ def export(args) -> None:
     for i, (name, row, context) in enumerate(picked, 1):
         item = f"r{i:02d}"
         key[item] = {"source": name, "case_id": row["case_id"]}
+        if args.stratify == "risk":  # страта — только в ключе: в листе ее нет
+            flags = risk[name, row["case_id"]]
+            key[item] |= {"stratum": stratum(flags), "flags": flags}
         lines.append(_sheet_row(item, row, context))
     args.out_dir.mkdir(parents=True, exist_ok=True)
     with (args.out_dir / "sheet.csv").open("w", encoding="utf-8-sig", newline="") as handle:
-        writer = csv.writer(handle)  # BOM — чтобы Excel открыл кириллицу
+        writer = csv.writer(handle, lineterminator="\n")  # BOM — чтобы Excel открыл кириллицу
         writer.writerow(_COLUMNS)
         writer.writerows(lines)
     key_text = json.dumps(key, ensure_ascii=False, indent=1) + "\n"
-    (args.out_dir / "key.json").write_text(key_text, "utf-8")
+    (args.out_dir / "key.json").write_text(key_text, "utf-8", newline="\n")
     print(f"Выгружено {len(picked)} ответов: {args.out_dir / 'sheet.csv'}; подмножества: {subsets}")
+    if args.stratify == "risk":
+        counts = Counter((k["source"], k["stratum"]) for k in key.values())
+        for name in dict.fromkeys(k["source"] for k in key.values()):
+            print(f"  {name}: " + ", ".join(f"{s} {counts[name, s]}" for s in STRATA))
 
 
 def _value(cell: str):
@@ -285,6 +375,13 @@ def main() -> int:
     e.add_argument("--source", action="append", required=True, help="имя=ответы.jsonl,логи.jsonl")
     e.add_argument("--n", type=int, default=15, help="ответов из каждого источника")
     e.add_argument("--wrong-share", type=float, default=0.5, help="доля неверных по эталону")
+    e.add_argument(
+        "--stratify",
+        choices=["wrong", "risk"],
+        default="wrong",
+        help="wrong — доля неверных по эталону (v1); risk — доля «вероятно нет» по рубрике v2",
+    )
+    e.add_argument("--risk-share", type=float, default=0.5, help="доля «вероятно нет» (risk)")
     e.add_argument("--seed", type=int, default=21)
     e.add_argument("--out-dir", type=Path, required=True)
     e.add_argument("--subsets", type=Path, default=Path("runs/review"))

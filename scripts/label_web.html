@@ -232,7 +232,12 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
 });
 
-fetch('/api/rows').then(r => r.json()).then(d => { rows = d.rows; go(firstOpen()); });
+fetch('/api/rows').then(r => r.json()).then(d => {
+  rows = d.rows;
+  // рубрика v2 и дальше: сервер присылает свои подсказки к вопросам вместо v1
+  Object.entries(d.questions || {}).forEach(([k, help]) => { const q = Q.find(([n]) => n === k); if (q) q[1] = help; });
+  go(firstOpen());
+});
 }
 </script>
 </body>

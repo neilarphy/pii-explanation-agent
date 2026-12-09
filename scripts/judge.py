@@ -2,6 +2,9 @@
 
     uv run python -m scripts.judge --answers runs/iter2-domain/agent_answers.jsonl \\
         --logs runs/detector/pii-bench.jsonl --model claude-haiku-5.5 --sample 30
+
+Рубрика по умолчанию — v1 (на ней посчитаны прежние цифры); --rubric v2 — уточненные цитаты и
+рекомендация (evaluation/judge.py, docs/judge-rubric-v2.md).
 """
 
 import argparse
@@ -16,7 +19,7 @@ from backend.agent.agent import parse_json
 from backend.agent.cases import build_cases
 from backend.agent.llm import chat_from_env
 from backend.schemas import AgentAnswer, DetectionLog, Session
-from evaluation.judge import judge_messages, parse_verdicts
+from evaluation.judge import RUBRICS, judge_messages, parse_verdicts
 
 _CASE_ID = re.compile(r"^(?P<session>.+)-t\d+-[a-z]\d+$")
 
@@ -48,6 +51,7 @@ def main() -> int:
     parser.add_argument(
         "--bare", action="store_true", help="агент был голым: судья не видит фактов кода"
     )
+    parser.add_argument("--rubric", choices=sorted(RUBRICS), default="v1", help="версия рубрики")
     parser.add_argument("--out", type=Path, help="по умолчанию judge.jsonl рядом с ответами")
     args = parser.parse_args()
 
@@ -62,12 +66,16 @@ def main() -> int:
         case, session, log = find_case(row["case_id"], context)
         answer = AgentAnswer.model_validate(row["answer"])
         try:
-            reply = chat(judge_messages(case, session, log, answer, facts=not args.bare), None)
+            messages = judge_messages(
+                case, session, log, answer, facts=not args.bare, rubric=args.rubric
+            )
+            reply = chat(messages, None)
             verdicts = parse_verdicts(parse_json(reply.text))
         except Exception as exc:  # судья сломался на одном ответе — фиксируем и идём дальше
             return {"case_id": row["case_id"], "error": repr(exc)}
         return {
             "case_id": row["case_id"],
+            "rubric": args.rubric,
             "agent_correct": row["expected"] == row["got"],
             **verdicts.__dict__,
             "cost": reply.cost,
@@ -83,7 +91,8 @@ def main() -> int:
 
     ok = [r for r in results if "error" not in r]
     lines = [
-        f"# Судья {args.model}: {len(ok)} ответов (ошибок: {len(results) - len(ok)})",
+        f"# Судья {args.model}, рубрика {args.rubric}: {len(ok)} ответов "
+        f"(ошибок: {len(results) - len(ok)})",
         "",
         f"Стоимость судьи: ${sum(r['cost'] for r in ok):.4f}.",
         "",
