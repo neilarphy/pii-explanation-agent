@@ -26,6 +26,20 @@
 
 test-v1 не искажали: набор заморожен под финальный прогон.
 
+Четыре копии scenarios-v1 (typos, spacing, homoglyph, noise) содержат синтетические токены `sk_live_`
+из сценария secrets. gitleaks пропускает такие токены только в `data/scenarios/`, поэтому, пока
+исключение в `.gitleaks.toml` не расширено на `data/stress/`, эти файлы в репозитории нет. Они
+собираются заново и совпадают байт в байт с проверенными тестом:
+
+```bash
+for v in typos translit spacing homoglyph; do
+  uv run python -m scripts.perturb --in data/scenarios/scenarios-v1.jsonl --kinds $v \
+      --out data/stress/scenarios-v1-$v-v1.jsonl --seed 13
+done
+uv run python -m scripts.perturb --in data/scenarios/scenarios-v1.jsonl \
+    --kinds typos,translit,spacing,homoglyph --out data/stress/scenarios-v1-noise-v1.jsonl --seed 13
+```
+
 ## Команды
 
 Детектор — тот же, что в финале (`docs/final-protocol.md`): профиль `pii-ru-en-v5`, сервис на GPU.
