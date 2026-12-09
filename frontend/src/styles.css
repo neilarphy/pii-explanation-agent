@@ -1953,7 +1953,7 @@ pre.md {
 
 @media (max-width: 640px) {
   /* гантели: колонки подписей уже, шкале больше места; подписи оси через одну, иначе слипаются */
-  .db-rows:not(.wide-right) .db-row {
+  .db-row {
     grid-template-columns: 56px 1fr 40px;
     gap: 10px;
   }

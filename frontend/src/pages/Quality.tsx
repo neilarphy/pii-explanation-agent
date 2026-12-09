@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   api,
   ApiError,
@@ -176,7 +176,7 @@ function BarChart({ chart }: { chart: BarChartData }) {
 function useWidth<T extends Element>() {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
@@ -186,9 +186,8 @@ function useWidth<T extends Element>() {
   return [ref, width] as const;
 }
 
-/** Линии по итерациям: ось Y от min до max (для линии ноль не обязателен), точки с подсказками.
- * На широком экране viewBox 900×300 масштабируется под карточку. На узком (меньше 600 px) масштаб
- * уменьшил бы текст до 4–5 px, поэтому viewBox равен ширине в пикселях, подписи оси X короче и в два ряда. */
+/** Линии по итерациям: ось Y от min до max, точки с подсказками. На карточке уже 600 px viewBox
+ * равен ширине в пикселях: при масштабе от 900 текст стал бы 4–5 px. */
 function LineChart({ chart }: { chart: LineChartData }) {
   const [ref, width] = useWidth<SVGSVGElement>();
   const narrow = width > 0 && width < 600;
@@ -316,9 +315,9 @@ function Dumbbell({ chart }: { chart: DumbbellData }) {
         <div className="db-row axis" aria-hidden="true">
           <span />
           <div className="db-axis">
-            {ticks.map((v) => (
-              // через одно деление от максимума: на узком экране эти подписи скрыты, чтобы не слипались
-              <span key={v} style={{ left: pos(v) }} className={(chart.max - v) % 20 ? "minor" : undefined}>
+            {ticks.map((v, i) => (
+              // через одно деление от последнего: на узком экране эти подписи скрыты, чтобы не слипались
+              <span key={v} style={{ left: pos(v) }} className={(ticks.length - 1 - i) % 2 ? "minor" : undefined}>
                 {v} %
               </span>
             ))}
