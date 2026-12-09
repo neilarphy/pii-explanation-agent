@@ -20,6 +20,7 @@
 | 9 | 10 | 120 | 145 | 129 205 / 107 267 | 0.19 | usage.cost |
 | 10 | 3 | 1037 | 1064 | 1 683 621 / 1 901 748 | 2.68 | usage.cost |
 | 11 | 12 | 1552 | 1566 | 3 215 014 / 2 072 315 | 3.10 | usage.cost |
+| 12 | 15 | 1010 | 1031 | 1 465 729 / 1 588 206 | 2.35 | usage.cost, смешанно |
 
 ## По шагам
 
@@ -220,6 +221,26 @@
 | `v5-dev/redmadrobot.jsonl` | qwen3.8-27b | 240 | 2 784 | 668 | usage.cost |
 | `v5-dev/scenarios-v1.jsonl` | qwen3.8-27b | 261 | 2 251 | 588 | usage.cost |
 
+### Итерация 12
+
+| Прогон | Модель | Ответов | Капсов на ответ | Капсов, тыс. | Основа |
+|---|---|---|---|---|---|
+| `review/judge-kappa-v2/v1/judge-ambiguous.jsonl` | судья | 6 | 1 159 | 7 | usage.cost |
+| `review/judge-kappa-v2/v1/judge-hidden.jsonl` | судья | 13 | 641 | 8 | usage.cost |
+| `review/judge-kappa-v2/v1/judge-pii-bench.jsonl` | судья | 13 | 711 | 9 | usage.cost |
+| `review/judge-kappa-v2/v1/judge-redmadrobot.jsonl` | судья | 14 | 769 | 11 | usage.cost |
+| `review/judge-kappa-v2/v1/judge-scenarios.jsonl` | судья | 14 | 751 | 11 | usage.cost |
+| `review/judge-kappa-v2/v2/judge-ambiguous.jsonl` | судья | 6 | 1 222 | 7 | usage.cost |
+| `review/judge-kappa-v2/v2/judge-hidden.jsonl` | судья | 13 | 1 047 | 14 | usage.cost |
+| `review/judge-kappa-v2/v2/judge-pii-bench.jsonl` | судья | 13 | 1 060 | 14 | usage.cost |
+| `review/judge-kappa-v2/v2/judge-redmadrobot.jsonl` | судья | 14 | 1 147 | 16 | usage.cost |
+| `review/judge-kappa-v2/v2/judge-scenarios.jsonl` | судья | 14 | 957 | 13 | usage.cost |
+| `stress/ambiguous-v1-noise.jsonl` | qwen3.8-27b | 41 | 6 845 | 281 | usage.cost |
+| `stress/hidden-v1-noise.jsonl` | qwen3.8-27b | 120 | 2 243 | 269 | usage.cost |
+| `stress/redmadrobot-80-clean.jsonl` | qwen3.8-27b | 203 | 2 282 | 463 | смешанно |
+| `stress/redmadrobot-80-noise.jsonl` | qwen3.8-27b | 216 | 2 559 | 553 | usage.cost |
+| `stress/scenarios-v1-noise.jsonl` | qwen3.8-27b | 310 | 2 175 | 674 | usage.cost |
+
 ## Итерация 8: оценка и факт по шагам
 
 | Шаг | Оценка | Факт |
@@ -253,6 +274,9 @@
 | 2.12, по балансу bothub | 3.4 млн |
 | 2.12, агент на 23 находках диалогов pii-bench без ПДн (v5) | 42.5 тыс. по usage.cost |
 | 2.12, финал test-v1: агент 271 находка + судья 209 ответов | ≈ 0.55 млн + ≈ 0.12 млн по usage.cost |
+| 9.12, до прогонов итерации 12 | ≈ 2.6 млн |
+| 9.12, искаженные копии: агент 430 находок + судья 120 ответов (60 × 2 рубрики) | ≈ 0.94 млн + ≈ 0.11 млн по usage.cost |
+| 9.12, искажения на redmadrobot (80 диалогов, чисто + искажено) и ambiguous-v1 | ≈ 1.02 млн + ≈ 0.28 млн по usage.cost; остаток ≈ 0.25 млн |
 
 Расход по счёту больше суммы по прогонам: deepseek-v4-pro днём списывается по цене провайдера
 (≈ 2.4× тарифа), а генерация сценариев и прерванные запуски ответов не сохраняют.

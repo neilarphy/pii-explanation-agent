@@ -51,6 +51,15 @@ BALANCE = [
         "2.12, финал test-v1: агент 271 находка + судья 209 ответов",
         "≈ 0.55 млн + ≈ 0.12 млн по usage.cost",
     ),
+    ("9.12, до прогонов итерации 12", "≈ 2.6 млн"),
+    (
+        "9.12, искаженные копии: агент 430 находок + судья 120 ответов (60 × 2 рубрики)",
+        "≈ 0.94 млн + ≈ 0.11 млн по usage.cost",
+    ),
+    (
+        "9.12, искажения на redmadrobot (80 диалогов, чисто + искажено) и ambiguous-v1",
+        "≈ 1.02 млн + ≈ 0.28 млн по usage.cost; остаток ≈ 0.25 млн",
+    ),
 ]
 
 # Итерация 8: оценка до шага и факт после (капсы; факт — по usage.cost в прогонах шага).
@@ -103,6 +112,8 @@ def iteration_of(path: Path) -> str:
     top = parts[0]
     if parts[:2] == ("review", "judge-kappa-v2"):
         return "12"  # судья по рубрике v2 на второй разметке (docs/judge-rubric-v2.md)
+    if top == "stress" and not path.stem.startswith("long-"):
+        return "12"  # искаженные копии и выборка redmadrobot (docs/tasks/robustness-plan.md)
     if top.startswith("judge-iter7"):
         return "7"
     if top.startswith("judge"):

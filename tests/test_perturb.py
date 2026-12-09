@@ -172,18 +172,47 @@ def test_check_finds_duplicate_ids_and_lost_gold():
         pt.check([one], [ROW])
 
 
-@pytest.mark.parametrize("name", pt.SETS)
-@pytest.mark.parametrize("variant", pt.VARIANTS)
+COMMITTED = [
+    (name, variant)
+    for name in pt.SETS
+    for variant in pt.VARIANTS
+    if (pt.DATA / f"{name}-{variant}-v1.jsonl").exists()
+]
+
+
+@pytest.mark.parametrize(("name", "variant"), COMMITTED)
 def test_committed_files_rebuild_byte_for_byte(name, variant, tmp_path):
-    committed = pt.DATA / f"{name}-{variant}-v1.jsonl"
+    """Копия своего набора — из data/scenarios, выборки redmadrobot — из ее чистой версии."""
+    src = Path(f"data/scenarios/{name}.jsonl")
     args = argparse.Namespace(
-        src=Path(f"data/scenarios/{name}.jsonl"),
+        src=src if src.exists() else pt.DATA / f"{name}.jsonl",
         kinds=",".join(pt.VARIANTS[variant]),
         out=tmp_path / "out.jsonl",
         seed=pt.SEED,
+        sample=None,
+        clean_out=None,
     )
     pt.build(args)
-    assert args.out.read_bytes() == committed.read_bytes()
+    assert args.out.read_bytes() == (pt.DATA / f"{name}-{variant}-v1.jsonl").read_bytes()
+
+
+def test_build_samples_detector_log_without_log(tmp_path):
+    src = tmp_path / "logs.jsonl"
+    rows = [{**ROW, "session": {**ROW["session"], "id": f"s{i}"}, "log": {}} for i in range(5)]
+    src.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), "utf-8")
+    args = argparse.Namespace(
+        src=src,
+        kinds="spacing",
+        out=tmp_path / "out.jsonl",
+        seed=0,
+        sample=2,
+        clean_out=tmp_path / "clean.jsonl",
+    )
+    pt.build(args)
+    clean = [json.loads(line) for line in args.clean_out.read_text("utf-8").splitlines()]
+    out = [json.loads(line) for line in args.out.read_text("utf-8").splitlines()]
+    assert len(clean) == 2 and all("log" not in r for r in clean)
+    assert [r["session"]["meta"]["source_id"] for r in out] == [r["session"]["id"] for r in clean]
 
 
 def test_spans_pairs_by_source_and_reads_agent(tmp_path):

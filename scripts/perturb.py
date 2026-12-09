@@ -51,16 +51,21 @@ from scripts.evaluate import load_records
 
 KINDS = ("translit", "typos", "spacing", "homoglyph")  # порядок применения
 VARIANTS = {kind: (kind,) for kind in KINDS} | {"noise": KINDS}  # имя файла → виды
-SETS = ("scenarios-v1", "hidden-v1")
+RUNS = Path("runs/stress")
+# набор → (лог детектора, ответы агента) на чистом тексте; redmadrobot — выборка 80 диалогов,
+# чистая версия прогнана заново: в runs/v5-dev ответы только на отобранные находки
+SETS = {
+    "scenarios-v1": (Path("runs/detector-v5/scenarios-v1.jsonl"), Path("runs/v5-dev/scenarios-v1.jsonl")),
+    "hidden-v1": (Path("runs/detector-v5/hidden-v1.jsonl"), Path("runs/v5-dev/hidden-v1.jsonl")),
+    "ambiguous-v1": (Path("runs/detector-v5/ambiguous-v1.jsonl"), Path("runs/v5-dev/ambiguous-v1.jsonl")),
+    "redmadrobot-80": (RUNS / "logs-redmadrobot-80-clean.jsonl", RUNS / "redmadrobot-80-clean.jsonl"),
+}  # fmt: skip
 SEED = 13
 TYPO_RATE = 0.15
 HOMOGLYPH_RATE = 0.15
 CAPS_PER_USD = 700_000
 
 DATA = Path("data/stress")
-CLEAN_LOGS = Path("runs/detector-v5")
-CLEAN_ANSWERS = Path("runs/v5-dev")
-RUNS = Path("runs/stress")
 OUT = Path("docs/reports/final/stress-noise.md")
 
 TYPO_TYPES = {"NAME", "ADDRESS"}
@@ -298,6 +303,16 @@ def build(args) -> int:
     if unknown := set(kinds) - set(KINDS):
         raise SystemExit(f"неизвестные виды: {sorted(unknown)}; есть {', '.join(KINDS)}")
     rows = [json.loads(line) for line in args.src.read_text("utf-8").splitlines() if line.strip()]
+    # лог детектора → строка набора
+    rows = [{k: v for k, v in r.items() if k != "log"} for r in rows]
+    if args.sample:
+        keep = set(random.Random(args.seed).sample(range(len(rows)), args.sample))
+        rows = [r for i, r in enumerate(rows) if i in keep]
+    if args.clean_out:
+        args.clean_out.parent.mkdir(parents=True, exist_ok=True)
+        args.clean_out.write_text(
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), "utf-8", newline="\n"
+        )
     out = [p for r in rows if (p := perturb(r, kinds, args.seed)) is not None]
     check(out, rows)
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -356,15 +371,46 @@ def paired(clean: dict, noisy: dict, field: int) -> tuple[int, int, int, int]:
     )
 
 
+ABOUT = """# Стресс-тест: опечатки и искажения ввода
+
+## Зачем
+
+Детектор в работе видит текст таким, каким его набрал человек: с опечатками, латиницей, номерами в
+любом формате. Правила и модель настраивались на аккуратном тексте. Проверяем три вещи: сколько ПДн
+детектор теряет на неаккуратном вводе; возвращает ли их агент своим поиском пропусков; не начинает ли
+агент ошибаться в вердиктах.
+
+## Что искажали
+
+Тот же детектор (v5) и замороженный агент (`agent-final`). Искажаются только реплики пользователя,
+реплики бота не меняются. Эталон пересчитан и указывает на искаженный текст: «Hевинoмысск» с
+латинскими H и o по-прежнему адрес, который надо скрыть.
+
+| Вид | Что меняется | Пример из наборов | Какую ситуацию моделирует |
+|---|---|---|---|
+| Опечатки | В каждом имени и адресе эталона и в 15 % прочих русских слов длиннее четырех букв: две соседние буквы меняются местами, буква выпадает или удваивается. Первая и последняя буквы и цифры не меняются | Natalya → Natlaya, Wakefield → Waekfield | Быстрый набор с телефона без проверки |
+| Латиница | Имя и почта эталона пишутся латиницей | Ольга Лебедева → olga lebedeva | Другая раскладка, привычка писать латиницей |
+| Разбивка номеров | Номер телефона, карты, паспорта, ИНН, СНИЛС, ОГРН, ОГРНИП, КПП, военного билета заново разбит на группы пробелами и дефисами, телефон еще и точками. Цифры те же. Коды, IP-адреса и даты не трогаем | 8 932 974 13 63 → 8.932.9741.363; 000 111 222 33 → 0001 112-22-33 | Номера пишут как удобно, а правила детектора ждут привычный формат |
+| Латинские буквы вместо русских | Одна-две буквы в каждом фрагменте эталона и 15 % прочих слов: а, о, е, р, с, х, у и заглавные А, О, Е, Р, С, Х, В, К, М, Н, Т | серия военного билета ЕЖ → EЖ (E латинская); Невинномысск → Hевинoмысск | Смешанная раскладка, а также намеренный обход фильтра: глазу подмена не видна |
+| Все вместе | Четыре вида в одном диалоге | — | Худший случай; прогон агента — только по нему |
+
+Наборы: свои сценарии (scenarios-v1, 65 диалогов), hidden-v1 (35), ambiguous-v1 (15) и 80
+случайных диалогов открытого redmadrobot: свои наборы синтетические, redmadrobot — внешние данные с
+другим языком. Копии собираются детерминированно (seed 13), правила — docstring `scripts/perturb.py`,
+команды и цена — `docs/tasks/robustness-plan.md`.
+
+Чего не проверяли: искажения сгенерированы по правилам, а не собраны у людей; каждый вид отдельно не
+прогоняли (около 1.6 млн капсов), поэтому вклад вида виден только по разбору потерь в
+`docs/iterations.md`; числа словами отдельно не искажали (телефон словами есть в своих сценариях);
+промпт-инъекции — отдельная проверка.
+
+## Результат
+"""
+
+
 def report(args) -> int:
     lines = [
-        "# Стресс-тест: опечатки и искажения ввода",
-        "",
-        "Тот же детектор (v5) и замороженный агент (`agent-final`) на искаженных копиях «Своих "
-        "сценариев» и hidden-v1: опечатки, латиница, разбивка номеров, латинские буквы вместо "
-        "русских — только в репликах пользователя. Виды искажений — docstring `scripts/perturb.py`, "
-        "план — `docs/tasks/robustness-plan.md`.",
-        "",
+        ABOUT,
         "Сравнение парное, по фрагментам эталона pii/sensitive в репликах пользователя. Для каждого "
         "фрагмента смотрим, нашел ли его детектор (пересечение с принятой сущностью) и остался ли он "
         "под маской после агента: пересекается с сущностью, которую агент не снял, или с пропуском, "
@@ -378,13 +424,16 @@ def report(args) -> int:
         "| Капсов на находку, медиана | Сбоев |",
         "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
-    for name in SETS:
-        clean, clean_rows = spans(CLEAN_LOGS / f"{name}.jsonl", CLEAN_ANSWERS / f"{name}.jsonl")
-        for variant in VARIANTS:
-            logs, answers = RUNS / f"logs-{name}-{variant}.jsonl", RUNS / f"{name}-{variant}.jsonl"
-            if not (logs.exists() and answers.exists()):
-                lines.append(f"| {name} | {variant} | прогона нет | | | | | | | | |")
-                continue
+    for name, (clean_logs, clean_answers) in SETS.items():
+        runs = [
+            (variant, RUNS / f"logs-{name}-{variant}.jsonl", RUNS / f"{name}-{variant}.jsonl")
+            for variant in VARIANTS
+        ]
+        runs = [r for r in runs if r[1].exists() and r[2].exists()]
+        if not runs:
+            continue
+        clean, clean_rows = spans(clean_logs, clean_answers)
+        for variant, logs, answers in runs:
             noisy, noisy_rows = spans(logs, answers)
             if missing := set(noisy) - set(clean):
                 raise ValueError(f"{logs}: фрагментов нет в чистом прогоне: {sorted(missing)[:3]}")
@@ -413,7 +462,11 @@ def report(args) -> int:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--in", dest="src", type=Path, help="набор data/scenarios/*.jsonl")
+    parser.add_argument(
+        "--in", dest="src", type=Path, help="набор data/scenarios/*.jsonl или лог детектора"
+    )
+    parser.add_argument("--sample", type=int, help="случайные N диалогов (по --seed)")
+    parser.add_argument("--clean-out", type=Path, help="куда записать неискаженную выборку")
     parser.add_argument("--kinds", default=",".join(KINDS), help=f"через запятую из {KINDS}")
     parser.add_argument("--out", type=Path, help="например data/stress/<набор>-noise-v1.jsonl")
     parser.add_argument("--seed", type=int, default=SEED)
