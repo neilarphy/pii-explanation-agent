@@ -331,15 +331,18 @@ def build(args) -> int:
 # --- парное сравнение прогонов ----------------------------------------------------------------
 
 
-def spans(logs: Path, answers: Path) -> tuple[dict, dict[str, list[dict]]]:
+def spans(logs: Path, answers: Path, partial: bool = False) -> tuple[dict, dict[str, list[dict]]]:
     """(id исходной сессии, номер фрагмента эталона) → (нашел детектор, под маской после агента)
-    для фрагментов pii/sensitive в репликах пользователя; и ответы агента по исходным сессиям."""
+    для фрагментов pii/sensitive в репликах пользователя; и ответы агента по исходным сессиям.
+    partial — агент разбирал не все находки (run_set --classes): находки без ответа пропускаем."""
     by_case = {r["case_id"]: r for r in load(str(answers))}
     out, rows = {}, {}
     for _, session, log, gold in load_records(logs):
         source = session.meta.get("source_id", session.id)
         users = {m.turn for m in session.messages if m.direction == "in"}
         cases = build_cases(log, session)
+        if partial:
+            cases = [c for c in cases if c.id in by_case]
         if missing := [c.id for c in cases if c.id not in by_case]:
             raise ValueError(f"{answers}: нет ответов агента на {len(missing)}: {missing[:3]}")
         rows[source] = [by_case[c.id] for c in cases]

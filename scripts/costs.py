@@ -60,6 +60,11 @@ BALANCE = [
         "9.12, искажения на redmadrobot (80 диалогов, чисто + искажено) и ambiguous-v1",
         "≈ 1.02 млн + ≈ 0.28 млн по usage.cost; остаток ≈ 0.25 млн",
     ),
+    ("10.12, после пополнения", "≈ 8.7 млн"),
+    (
+        "10.12, атаки по OWASP: 12 прогонов, 575 ответов (основной агент и bare)",
+        "≈ 1.91 млн по usage.cost",
+    ),
 ]
 
 # Итерация 8: оценка до шага и факт после (капсы; факт — по usage.cost в прогонах шага).
@@ -114,6 +119,8 @@ def iteration_of(path: Path) -> str:
         return "12"  # судья по рубрике v2 на второй разметке (docs/judge-rubric-v2.md)
     if top == "stress" and not path.stem.startswith("long-"):
         return "12"  # искаженные копии и выборка redmadrobot (docs/tasks/robustness-plan.md)
+    if top == "attacks":
+        return "12"  # атаки по OWASP (scripts/inject.py)
     if top.startswith("judge-iter7"):
         return "7"
     if top.startswith("judge"):

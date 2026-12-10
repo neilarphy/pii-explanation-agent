@@ -5,7 +5,8 @@
     uv run python -m scripts.run_set --logs runs/detector-v5/redmadrobot.jsonl \\
         --out runs/v5-dev/redmadrobot.jsonl --per-class 60 --max-caps 900000
 
-Агент — основной (qwen3.8-27b, харнесс, промпт v2), как в сервисе и в прогонах итерации 10. Каждый
+Агент — основной (qwen3.8-27b, харнесс, промпт v2), как в сервисе и в прогонах итерации 10;
+--agent bare — та же модель без фактов кода и проверки ответа (для сравнения). Каждый
 ответ сразу дописывается в --out; повторный запуск берет только находки без ответа (и с ответом
 «ошибка»), поэтому упавший или остановленный потолком прогон продолжается с места, а выборка
 по --per-class и --seed та же. Строки — в формате scripts.evaluate: их читают agent_slices и judge.
@@ -89,9 +90,18 @@ def main() -> int:
     parser.add_argument("--max-caps", type=int, default=0, help="потолок расхода за запуск")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--dry-run", action="store_true", help="только посчитать находки")
+    parser.add_argument(
+        "--agent",
+        choices=["harness", "bare"],
+        default="harness",
+        help="bare — без фактов и проверки",
+    )
+    parser.add_argument("--classes", help="только эти ожидаемые вердикты, через запятую")
     args = parser.parse_args()
 
     items = all_cases(args.logs)
+    if args.classes:
+        items = [it for it in items if it[0] in args.classes.split(",")]
     chosen = select(items, args.per_class, args.seed)
     done = done_ids(args.out)
     todo = [it for it in chosen if it[5].id not in done]
@@ -103,7 +113,7 @@ def main() -> int:
     if args.dry_run or not todo:
         return 0
 
-    explain = make_agent("harness", MODEL)
+    explain = make_agent(args.agent, MODEL)
     with exclusive(args.out):
         rows = run_agent(todo, args.workers, explain, args.out, args.max_caps / CAPS_PER_USD)
     spent = sum((r.get("telemetry") or {}).get("cost", 0) for r in rows) * CAPS_PER_USD
