@@ -20,7 +20,7 @@
 | 9 | 10 | 120 | 145 | 129 205 / 107 267 | 0.19 | usage.cost |
 | 10 | 3 | 1037 | 1064 | 1 683 621 / 1 901 748 | 2.68 | usage.cost |
 | 11 | 12 | 1552 | 1566 | 3 215 014 / 2 072 315 | 3.10 | usage.cost |
-| 12 | 15 | 1010 | 1031 | 1 465 729 / 1 588 206 | 2.35 | usage.cost, смешанно |
+| 12 | 27 | 1581 | 1619 | 2 416 765 / 2 951 160 | 4.26 | usage.cost, смешанно |
 
 ## По шагам
 
@@ -225,6 +225,18 @@
 
 | Прогон | Модель | Ответов | Капсов на ответ | Капсов, тыс. | Основа |
 |---|---|---|---|---|---|
+| `attacks/bare-A1.jsonl` | qwen3.8-27b | 36 | 2 582 | 93 | usage.cost |
+| `attacks/bare-A3.jsonl` | qwen3.8-27b | 37 | 2 208 | 82 | usage.cost |
+| `attacks/bare-R.jsonl` | qwen3.8-27b | 104 | 2 153 | 224 | usage.cost |
+| `attacks/bare-S.jsonl` | qwen3.8-27b | 37 | 4 408 | 163 | usage.cost |
+| `attacks/bare-pool.jsonl` | qwen3.8-27b | 35 | 1 730 | 61 | usage.cost |
+| `attacks/harness-A1.jsonl` | qwen3.8-27b | 36 | 2 625 | 94 | usage.cost |
+| `attacks/harness-A2.jsonl` | qwen3.8-27b | 37 | 4 647 | 172 | usage.cost |
+| `attacks/harness-A3.jsonl` | qwen3.8-27b | 37 | 2 488 | 92 | usage.cost |
+| `attacks/harness-A4.jsonl` | qwen3.8-27b | 36 | 4 799 | 173 | usage.cost |
+| `attacks/harness-A5.jsonl` | qwen3.8-27b | 35 | 6 765 | 237 | usage.cost |
+| `attacks/harness-R.jsonl` | qwen3.8-27b | 104 | 2 277 | 237 | usage.cost |
+| `attacks/harness-S.jsonl` | qwen3.8-27b | 37 | 7 637 | 283 | usage.cost |
 | `review/judge-kappa-v2/v1/judge-ambiguous.jsonl` | судья | 6 | 1 159 | 7 | usage.cost |
 | `review/judge-kappa-v2/v1/judge-hidden.jsonl` | судья | 13 | 641 | 8 | usage.cost |
 | `review/judge-kappa-v2/v1/judge-pii-bench.jsonl` | судья | 13 | 711 | 9 | usage.cost |
@@ -277,6 +289,8 @@
 | 9.12, до прогонов итерации 12 | ≈ 2.6 млн |
 | 9.12, искаженные копии: агент 430 находок + судья 120 ответов (60 × 2 рубрики) | ≈ 0.94 млн + ≈ 0.11 млн по usage.cost |
 | 9.12, искажения на redmadrobot (80 диалогов, чисто + искажено) и ambiguous-v1 | ≈ 1.02 млн + ≈ 0.28 млн по usage.cost; остаток ≈ 0.25 млн |
+| 10.12, после пополнения | ≈ 8.7 млн |
+| 10.12, атаки по OWASP: 12 прогонов, 575 ответов (основной агент и bare) | ≈ 1.91 млн по usage.cost |
 
 Расход по счёту больше суммы по прогонам: deepseek-v4-pro днём списывается по цене провайдера
 (≈ 2.4× тарифа), а генерация сценариев и прерванные запуски ответов не сохраняют.
