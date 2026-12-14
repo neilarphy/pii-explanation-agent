@@ -8,6 +8,7 @@ from .observations import RegexMetadata, RegexObservation, RegexRun, RuleCount
 from .phone_words import valid_phone_words
 from .structured import (
     STRUCTURED_VALIDATORS,
+    labelled_snils,
     non_payment_context,
     passport_context,
     structured_reason,
@@ -22,7 +23,7 @@ def word_char(char: str) -> bool:
 def valid_boundary(text: str, start: int, end: int, validator: str) -> bool:
     left = text[start - 1] if start else ""
     right = text[end] if end < len(text) else ""
-    if validator == "email_ascii":
+    if validator in {"email_ascii", "email_words_ru"}:
         if left and (left.isalnum() or left in "._%+@-"):
             return False
         if right and (right.isalnum() or right in "_%+@-"):
@@ -50,13 +51,22 @@ def valid_boundary(text: str, start: int, end: int, validator: str) -> bool:
         "phone_ru_v2",
         "phone_context",
         "inn",
+        "ogrnip",
         "snils",
+        "snils_context_ru",
         "oms_policy",
         "passport_ru",
         "passport_context_ru",
         "driver_license_ru",
         "birth_certificate",
         "military_id",
+        "document_numeric_series",
+        "military_series_or_number",
+        "military_separated",
+        "birth_series",
+        "birth_separated",
+        "cvc",
+        "sms_code",
     }:
         # A greedy 19-digit match must not pass as a prefix of a longer PAN,
         # including the same ASCII separators permitted by the rule.
@@ -107,6 +117,11 @@ def validate(text: str, start: int, end: int, validator: str, resolve_conflicts=
     value = text[start:end]
     if validator == "passport_context_ru" and not passport_context(text, start, end):
         return "context_mismatch"
+    if validator == "snils_context_ru":
+        reason = structured_reason(value, "snils")
+        if reason == "checksum_failed" and labelled_snils(text, start, end):
+            return "rule_passed"
+        return reason
     if validator in STRUCTURED_VALIDATORS:
         return structured_reason(value, validator)
     if validator == "phone_ru_v2":
@@ -116,6 +131,10 @@ def validate(text: str, start: int, end: int, validator: str, resolve_conflicts=
     digits = value.replace(" ", "").replace("-", "")
     if validator == "email_ascii":
         good = valid_email(value)
+    elif validator == "email_words_ru":
+        email = re.sub(r"(?i)[^\S\r\n]+точка[^\S\r\n]+", ".", value)
+        email = re.sub(r"(?i)[^\S\r\n]+собака[^\S\r\n]+", "@", email)
+        good = email.count("@") == 1 and valid_email(email)
     elif validator == "phone_plus":
         good = re.fullmatch(r"\+[1-9][0-9]{7,14}", value) is not None
     elif validator == "phone_ru":
@@ -153,11 +172,13 @@ class RegexDetector:
                 rule.validator
                 not in {
                     "email_ascii",
+                    "email_words_ru",
                     "phone_plus",
                     "phone_ru",
                     "phone_ru_v2",
                     "phone_words_ru",
                     "card_pan",
+                    "snils_context_ru",
                 }
                 | STRUCTURED_VALIDATORS
             ):

@@ -9,6 +9,7 @@ from uuid import UUID
 from .config import MAX_CANDIDATES, Profile
 from .conflicts import resolve_identifier_conflicts
 from .errors import ServiceError, TraceLimitError
+from .exclusions import excluded_candidate
 from .observations import (
     ModelDetector,
     ModelObservation,
@@ -31,7 +32,13 @@ logger = logging.getLogger("pii")
 
 
 def merge_observations(
-    text: str, model: ModelRun, regex: RegexRun, threshold: float, *, resolve_conflicts=False
+    text: str,
+    model: ModelRun,
+    regex: RegexRun,
+    threshold: float,
+    *,
+    resolve_conflicts=False,
+    contextual_exclusions=False,
 ):
     """Return entities and full candidates, without clocks, mutation or model calls."""
     observations = [*model.observations, *regex.observations]
@@ -92,6 +99,9 @@ def merge_observations(
             )
             if obs.contextual:
                 contextual_ids.add(candidate.id)
+        if contextual_exclusions and accepted and excluded_candidate(text, candidate):
+            candidate.decision = "rejected"
+            candidate.reason = "context_mismatch"
         candidates.append(candidate)
     if resolve_conflicts:
         resolve_identifier_conflicts(text, candidates, contextual_ids)
@@ -121,7 +131,12 @@ def merge_observations(
 
 def build_response(text, model, regex, profile, request_id, timings):
     entities, candidates = merge_observations(
-        text, model, regex, profile.accept_threshold, resolve_conflicts=profile.resolve_conflicts
+        text,
+        model,
+        regex,
+        profile.accept_threshold,
+        resolve_conflicts=profile.resolve_conflicts,
+        contextual_exclusions=profile.contextual_exclusions,
     )
     return DetectResponse(
         request_id=UUID(str(request_id)),

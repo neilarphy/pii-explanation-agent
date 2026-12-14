@@ -12,6 +12,7 @@ DOCUMENT_MODELS = {
 SPECIFIC_TYPES = frozenset(
     {
         "INN",
+        "OGRNIP",
         "SNILS",
         "OMS",
         "OMS_POLICY",
@@ -20,6 +21,8 @@ SPECIFIC_TYPES = frozenset(
         "BIRTH_CERTIFICATE",
         "MILITARY_ID",
         "DATE_OF_BIRTH",
+        "CVC",
+        "TOKEN",
     }
 )
 COMPETING_TYPES = SPECIFIC_TYPES | {"NATIONAL_ID", "BANK_ACCOUNT", "PAYMENT_CARD", "PHONE"}

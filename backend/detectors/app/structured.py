@@ -11,6 +11,11 @@ DOC10 = re.compile(rf"[0-9]{{2}}{H}*[0-9]{{2}}{DOC_NUMBER}[0-9]{{6}}", re.I)
 BIRTH = re.compile(rf"([IVXLCDM]{{1,12}}){SEP}([А-ЯЁ]{{2}}){DOC_NUMBER}([0-9]{{6}})")
 MILITARY = re.compile(rf"[А-ЯЁ]{{2}}{DOC_NUMBER}[0-9]{{7}}", re.I)
 ROMAN = re.compile(r"M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})")
+BIRTH_SERIES = re.compile(rf"([IVXLCDM]{{1,12}}){H}*[-–—]{H}*[А-ЯЁ]{{2}}")
+BIRTH_SEPARATED = re.compile(r"([IVXLCDM]{1,12})([!*+])[А-ЯЁ]{2}\2[0-9]{6}")
+MILITARY_SEPARATED = re.compile(r"[А-ЯЁ]{2}(?:№[0-9]{2}№|\([0-9]{2}\))[0-9]{5}")
+LABELLED_SNILS = re.compile(rf"(?i)\b(?:снилс|страховой{H}+номер){H}*(?:[:№=–—-]{H}*)?$")
+SNILS_GROUPED = re.compile(rf"[0-9]{{3}}{SEP}[0-9]{{3}}{SEP}[0-9]{{3}}{H}+[0-9]{{2}}")
 NON_PAYMENT = re.compile(
     rf"(?i)(?<!\w)(?:номер{H}+(?:заказа|договора|накладной|сч[её]та)|заказ(?:а)?|"
     rf"договор(?:а)?|инн|кпп|огрн|бик|(?:расч[её]тный|корреспондентский){H}+сч[её]т)"
@@ -84,6 +89,13 @@ def snils_checksum(digits: str) -> bool:
     return total % 101 % 100 == int(digits[9:])
 
 
+def labelled_snils(text: str, start: int, end: int) -> bool:
+    return bool(
+        LABELLED_SNILS.search(text, max(0, start - 60), start)
+        and SNILS_GROUPED.fullmatch(text, start, end)
+    )
+
+
 def valid_phone_ru(value: str) -> bool:
     return (
         re.fullmatch(
@@ -97,6 +109,10 @@ def valid_phone_ru(value: str) -> bool:
 
 def structured_reason(value: str, validator: str) -> str:
     digits = ascii_digits(value)
+    if validator == "ogrnip":
+        if re.fullmatch(r"3[0-9]{14}", value) is None:
+            return "invalid_format"
+        return "rule_passed" if int(value[:-1]) % 13 % 10 == int(value[-1]) else "checksum_failed"
     if validator in {"inn", "snils", "oms_policy", "phone_context"}:
         pattern = (
             rf"[0-9]{{4}}(?:{H}*(?:[-.–—]{H}*)?[0-9]{{4}}){{3}}"
@@ -136,6 +152,20 @@ def structured_reason(value: str, validator: str) -> str:
         good = match is not None and ROMAN.fullmatch(match[1]) is not None
     elif validator == "military_id":
         good = MILITARY.fullmatch(value) is not None
+    elif validator == "document_numeric_series":
+        good = re.fullmatch(rf"[0-9]{{2}}{H}*[0-9]{{2}}", value) is not None
+    elif validator == "military_series_or_number":
+        good = re.fullmatch(r"[А-ЯЁ]{2}|[0-9]{7}", value) is not None
+    elif validator == "military_separated":
+        good = MILITARY_SEPARATED.fullmatch(value) is not None
+    elif validator in {"birth_series", "birth_separated"}:
+        pattern = BIRTH_SERIES if validator == "birth_series" else BIRTH_SEPARATED
+        match = pattern.fullmatch(value)
+        good = match is not None and ROMAN.fullmatch(match[1]) is not None
+    elif validator == "cvc":
+        good = re.fullmatch(r"[0-9]{3,4}", value) is not None
+    elif validator == "sms_code":
+        good = re.fullmatch(r"[0-9]{6}", value) is not None
     elif validator == "date_of_birth":
         try:
             if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
@@ -163,6 +193,7 @@ def structured_reason(value: str, validator: str) -> str:
 STRUCTURED_VALIDATORS = frozenset(
     {
         "inn",
+        "ogrnip",
         "snils",
         "oms_policy",
         "passport_ru",
@@ -170,6 +201,13 @@ STRUCTURED_VALIDATORS = frozenset(
         "driver_license_ru",
         "birth_certificate",
         "military_id",
+        "document_numeric_series",
+        "military_series_or_number",
+        "military_separated",
+        "birth_series",
+        "birth_separated",
+        "cvc",
+        "sms_code",
         "date_of_birth",
         "address_ru",
         "phone_context",
