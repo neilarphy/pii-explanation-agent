@@ -228,9 +228,100 @@ def test_report_end_to_end(tmp_path, monkeypatch):
 
     text = out.read_text("utf-8")
     assert "- было: `v1`" in text and "- стало: `v2`" in text
-    assert "| свои сценарии | профиль | 1 | 0.00 | 1.00 |" in text
+    # P, R, F1 и F2 — все 0 → 1: имя нашли, ложную карту сняли
+    one = "0.00 → 1.00"
+    gain = "**+1.00** (+1.00…+1.00)"
+    row = (
+        f"| свои сценарии | профиль | 1 | {one} | {one} | {one} | {gain} | {one} | {gain} | {one} |"
+    )
+    assert row in text
     assert "| `ner` | 0 → 1 | 0 | 0 | 0 | 1 | 0 | -1 |" in text
     assert "| `card_pan_v1` | 1 → 0 | 1 | 0 | -1 | 0 | 0 | 0 |" in text
     assert "hidden-v1: нет" in text
     worse_part = text.split("## Что стало хуже")[1].split("## F1")[0]
     assert "- нет" in worse_part
+
+
+def test_v6_types_match_gold_by_family():
+    """CVC и TOKEN — SECRET, ОГРНИП — NATIONAL_ID: находка v6 совпадает с эталоном по типу."""
+    from backend.schemas import type_family
+    from evaluation.span_eval import VIEWS, annotated_types, evaluate
+
+    assert [type_family(t) for t in ("CVC", "TOKEN", "OGRNIP")] == [
+        "SECRET",
+        "SECRET",
+        "NATIONAL_ID",
+    ]
+    spans = (GoldSpan(0, 0, 3, "CVC", "123"), GoldSpan(0, 4, 19, "OGRNIP", "304500116000157"))
+    s = Session(id="s", messages=[Message(turn=0, direction="in", text="123 304500116000157")])
+    found = log().model_copy(
+        update={
+            "entities": [
+                Entity(id="e1", turn=0, start=0, end=3, text="123", type="CVC", candidate_ids=[]),
+                Entity(
+                    id="e2",
+                    turn=0,
+                    start=4,
+                    end=19,
+                    text="304500116000157",
+                    type="OGRNIP",
+                    candidate_ids=[],
+                ),
+            ]
+        }
+    )
+    for view in VIEWS[:3]:
+        r = evaluate([(s, found, spans)], view, annotated_types([spans]))
+        assert (r.schemes["type"].cor, r.schemes["type"].possible) == (2, 2), view.name
+
+
+def test_wildchat_section_counts_labeled_fragments(tmp_path):
+    from backend.agent.cases import build_cases
+    from scripts.detector_compare import wildchat_section
+
+    old_log = log(
+        candidate("c1", NAME, "PERSON", "model", False),
+        candidate("c2", CARD, "PAYMENT_CARD", "regex", True, "card_pan_v1"),
+    )
+    new_log = log(
+        candidate("c1", NAME, "PERSON", "model", True),
+        candidate("c2", CARD, "PAYMENT_CARD", "regex", False, "card_pan_v1"),
+        profile="v2",
+    )
+    cases = {c.kind: c.id for c in build_cases(old_log, session())}
+    source = tmp_path / "logs-old.jsonl"  # лог, по которому собран лист
+    record = {
+        "domain": "wildchat-a",
+        "session": session().model_dump(mode="json"),
+        "log": old_log.model_dump(mode="json"),
+        "gold": gold_to_json(()),
+    }
+    source.write_text(json.dumps(record, ensure_ascii=False) + "\n", "utf-8")
+    (tmp_path / "key.json").write_text(
+        json.dumps(
+            {
+                "logs": source.as_posix(),
+                "items": {
+                    "g1": {"case_id": cases["entity"], "kind": "entity"},
+                    "g2": {"case_id": cases["rejected"], "kind": "rejected"},
+                },
+            }
+        ),
+        "utf-8",
+    )
+    (tmp_path / "sheet-a.csv").write_text("item,категория\ng1,none\ng2,pii\n", "utf-8-sig")
+    lines = wildchat_section([(session(), old_log, ())], [(session(), new_log, ())], tmp_path)
+    assert "Сессий 1, сущностей 1 → 1 (0)." in lines
+    assert "| находка | none | 1 | 1 | 0 |" in lines  # карту v6 снял
+    assert "| отклоненный кандидат | pii | 1 | 0 | 1 |" in lines  # имя v6 закрыл
+    assert "Сессий 0, сущностей 0 → 0 (0)." in wildchat_section([], [], None)
+
+
+def test_fbeta_from_counts_matches_precision_recall():
+    from scripts.detector_compare import _fb
+
+    p, r = 8 / 16, 8 / 10  # cor 8, possible 10, actual 16
+    assert abs(_fb(8, 10, 16) - 2 * p * r / (p + r)) < 1e-12
+    assert abs(_fb(8, 10, 16, 2) - 5 * p * r / (4 * p + r)) < 1e-12
+    assert _fb(8, 10, 16, 2) > _fb(8, 10, 16)  # при полноте выше точности F2 выше F1
+    assert _fb(0, 0, 0, 2) == 0.0

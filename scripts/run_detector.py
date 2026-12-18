@@ -48,7 +48,9 @@ def main() -> int:
     if args.scenarios:
         items = [
             BenchItem(r["domain"], Session.model_validate(r["session"]), gold_from_json(r["gold"]))
-            for r in map(json.loads, args.scenarios.read_text("utf-8").splitlines())
+            for r in map(
+                json.loads, filter(str.strip, args.scenarios.read_text("utf-8").split("\n"))
+            )
         ]
     elif args.redmadrobot:
         items = redmadrobot.load(args.redmadrobot)

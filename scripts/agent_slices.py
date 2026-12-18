@@ -165,7 +165,7 @@ def session_of(case_id: str) -> str:
 
 
 def load(path: str) -> list[dict]:
-    return [json.loads(line) for line in Path(path).read_text("utf-8").splitlines() if line.strip()]
+    return [json.loads(line) for line in Path(path).read_text("utf-8").split("\n") if line.strip()]
 
 
 def ok(r: dict) -> bool:

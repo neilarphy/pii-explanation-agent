@@ -1,14 +1,18 @@
 """Две версии детектора на одних наборах: F1 и ошибки по адресатам «до / после» — без LLM.
 
     uv run python -m scripts.detector_compare --old runs/detector-v5 --new runs/detector-v6 \\
-        --out docs/reports/metrics/detector-v5-v6-compare.md
+        --out docs/reports/metrics/detector-v5-v6-compare.md \\
+        --labels N:/pii-runtime/wildchat-ru/labeling     # необязательно: размеченные находки wildchat-ru
 
 Логи — <папка>/<набор>.jsonl (scripts/run_detector.py, в git их нет). Набор без лога в одной из папок
 пропускается. Как считаются F1 и ошибки по адресатам — в шапке отчета. Эталон обеих версий — из нового
-лога: так обе считаются по одной разметке.
+лога: так обе считаются по одной разметке. У wildchat-ru эталона спанов нет: по нему — объем находок
+и судьба размеченных фрагментов (--labels: key.json и лист sheet-*.csv из scripts.gold_check).
 """
 
 import argparse
+import csv
+import json
 import sys
 from collections import Counter
 from dataclasses import dataclass, field
@@ -31,7 +35,10 @@ DATASETS = {  # название → файл лога в папке
     "pii-bench, domain": "pii-bench.jsonl",
     "pii-bench, entity": "pii-bench-entity.jsonl",
     "redmadrobot": "redmadrobot.jsonl",
+    "pii-bench-clean": "pii-bench-clean.jsonl",
 }
+WILDCHAT = "wildchat-ru.jsonl"
+KIND = {"entity": "находка", "rejected": "отклоненный кандидат", "scan": "находка кода"}
 SHOWN_VIEWS = ("профиль", "все ПДн")
 
 CODE_ONLY = "никто (нашел только код)"  # находка scan: детектор фрагмент не видел
@@ -164,12 +171,14 @@ def pair(old_path: Path, new_path: Path) -> tuple[list[Record], list[Record], li
     return [(old[s.id][0], old[s.id][1], gold) for s, _, gold in common], common, notes
 
 
-def _f1(cor: int, possible: int, actual: int) -> float:
-    return 2 * cor / (possible + actual) if possible + actual else 0.0
+def _fb(cor: int, possible: int, actual: int, beta: float = 1.0) -> float:
+    """F-мера по счетчикам: (1+β²)·cor / (β²·possible + actual); β = 2 — пропуск вдвое дороже."""
+    b2 = beta * beta
+    return (1 + b2) * cor / (b2 * possible + actual) if possible + actual else 0.0
 
 
-def delta_interval(old: Report, new: Report) -> tuple[float, float]:
-    """95 % интервал разницы type F1 (стало − было): сессии пересэмплируются парами."""
+def delta_interval(old: Report, new: Report, beta: float = 1.0) -> tuple[float, float]:
+    """95 % интервал разницы type Fβ (стало − было): сессии пересэмплируются парами."""
     rows = [
         (o["type"].cor, o["type"].possible, o["type"].actual, n["type"].cor, n["type"].actual)
         for (o, _), (n, _) in zip(old.per_session, new.per_session, strict=True)
@@ -177,7 +186,7 @@ def delta_interval(old: Report, new: Report) -> tuple[float, float]:
 
     def delta(sample):
         cor_o, possible, actual_o, cor_n, actual_n = (sum(col) for col in zip(*sample, strict=True))
-        return _f1(cor_n, possible, actual_n) - _f1(cor_o, possible, actual_o)
+        return _fb(cor_n, possible, actual_n, beta) - _fb(cor_o, possible, actual_o, beta)
 
     return cluster_bootstrap(rows, delta)
 
@@ -195,21 +204,29 @@ def change(a: int, b: int) -> str:
 
 
 def f1_rows(name: str, old: list[Record], new: list[Record]) -> tuple[list[str], list[str]]:
-    """Строки таблицы F1 и снижения type F1 (с интервалом)."""
+    """Строки таблицы F1/F2 и снижения type F1 и F2 (с интервалом)."""
     annotated = annotated_types(gold for _, _, gold in new)
     lines, drops = [], []
     for view in (v for v in VIEWS if v.name in SHOWN_VIEWS):
         a, b = evaluate(old, view, annotated), evaluate(new, view, annotated)
-        if not b.schemes["type"].possible:
+        ta, tb = a.schemes["type"], b.schemes["type"]
+        if not tb.possible:
             continue  # в эталоне только спорные спаны (ambiguous-v1): F1 не определен
-        lo, hi = delta_interval(a, b)
-        d = b.schemes["type"].f() - a.schemes["type"].f()
-        if round(d, 2) < 0:
-            drops.append(f"{name}, «{view.name}»: type F1 {signed(d)} ({signed(lo)}…{signed(hi)})")
+        cells = []
+        for beta in (1, 2):
+            lo, hi = delta_interval(a, b, beta)
+            d = tb.f(beta) - ta.f(beta)
+            if round(d, 2) < 0:
+                drops.append(
+                    f"{name}, «{view.name}»: type F{beta} {signed(d)} ({signed(lo)}…{signed(hi)})"
+                )
+            cells.append(
+                f"{f(ta.f(beta))} → {f(tb.f(beta))} | **{signed(d)}** ({signed(lo)}…{signed(hi)})"
+            )
         lines.append(
-            f"| {name} | {view.name} | {b.schemes['type'].possible} "
-            f"| {f(a.schemes['type'].f())} | {f(b.schemes['type'].f())} "
-            f"| **{signed(d)}** ({signed(lo)}…{signed(hi)}) "
+            f"| {name} | {view.name} | {tb.possible} "
+            f"| {f(ta.precision())} → {f(tb.precision())} | {f(ta.recall())} → {f(tb.recall())} "
+            f"| {cells[0]} | {cells[1]} "
             f"| {f(a.schemes['strict'].f())} → {f(b.schemes['strict'].f())} "
             f"| {f(a.chars.recall)} → {f(b.chars.recall)} |"
         )
@@ -243,6 +260,65 @@ def errors_section(name: str, old: Errors, new: Errors, rows: list[Row]) -> list
     return [*lines, ""]
 
 
+def masked(turn: int, start: int, end: int, log: DetectionLog) -> bool:
+    """Фрагмент под маской: в той же реплике есть пересекающая его сущность."""
+    return any(e.turn == turn and e.start < end and start < e.end for e in log.entities)
+
+
+def wildchat_section(old: list[Record], new: list[Record], labels: Path | None) -> list[str]:
+    """Набор без эталона спанов: объем находок и что стало с размеченными фрагментами.
+
+    Фрагменты разметки — кандидаты из лога, по которому собран лист (`logs` в key.json; id —
+    `build_cases` по нему), категория — из первого листа sheet-*.csv в папке разметки. Для каждого
+    фрагмента — закрыт ли он маской старой и новой версии."""
+    n_old = sum(len(log.entities) for _, log, _ in old)
+    n_new = sum(len(log.entities) for _, log, _ in new)
+    lines = [
+        "## wildchat-ru: реальные диалоги без эталона",
+        "",
+        f"Сессий {len(new)}, сущностей {n_old} → {n_new} ({change(n_old, n_new)}).",
+    ]
+    sheets = sorted(labels.glob("sheet-*.csv")) if labels else []
+    if not sheets:
+        return [*lines, ""]
+    meta = json.loads((labels / "key.json").read_text("utf-8"))
+    with sheets[0].open(encoding="utf-8-sig") as fh:
+        category = {r["item"]: r["категория"] for r in csv.DictReader(fh)}
+    spans = {
+        case.id: (session.id, case.turn, case.start, case.end)
+        for _, session, log, _ in load_records(Path(meta["logs"]))
+        for case in build_cases(log, session)
+    }
+    old_logs = {session.id: log for session, log, _ in old}
+    new_logs = {session.id: log for session, log, _ in new}
+    table: Counter = Counter()
+    hits_old: Counter = Counter()
+    hits_new: Counter = Counter()
+    for item, k in meta["items"].items():
+        session_id, turn, start, end = spans[k["case_id"]]
+        if session_id not in new_logs:
+            continue
+        cell = (KIND.get(k["kind"], k["kind"]), category.get(item, "?"))
+        table[cell] += 1
+        hits_old[cell] += masked(turn, start, end, old_logs[session_id])
+        hits_new[cell] += masked(turn, start, end, new_logs[session_id])
+    lines += [
+        "",
+        f"Размеченные фрагменты (лист `{sheets[0].name}`, {sum(table.values())} шт.) — кандидаты "
+        f"из лога `{Path(meta['logs']).name}`, по которому собран лист. Закрыт маской — в той же "
+        "реплике есть пересекающая фрагмент сущность.",
+        "",
+        "| В логе листа | Категория | Фрагментов | Под маской старой | Под маской новой |",
+        "|---|---|---|---|---|",
+        *(
+            f"| {kind} | {cat} | {n} | {hits_old[(kind, cat)]} | {hits_new[(kind, cat)]} |"
+            for (kind, cat), n in sorted(table.items())
+        ),
+        "",
+    ]
+    return lines
+
+
 def profile(log: DetectionLog) -> str:
     return f"`{log.profile}` (модель `{log.model.id}`, порог {log.model.accept_threshold})"
 
@@ -253,6 +329,9 @@ def main() -> int:
     parser.add_argument("--old", type=Path, required=True, help="папка с логами старой версии")
     parser.add_argument("--new", type=Path, required=True, help="папка с логами новой версии")
     parser.add_argument("--out", type=Path, required=True, help="файл отчета (.md)")
+    parser.add_argument(
+        "--labels", type=Path, help="папка разметки wildchat-ru (key.json, sheet-*.csv)"
+    )
     args = parser.parse_args()
 
     f1_lines, sections, worse_lines, drops, skipped, notes = [], [], [], [], [], []
@@ -306,22 +385,25 @@ def main() -> int:
         "",
         *(worse_lines or ["- нет"]),
         "",
-        "Снижение type F1 (в скобках — 95 % интервал разницы; если он захватывает ноль, снижение "
+        "Снижение type F1 и F2 (в скобках — 95 % интервал разницы; если он захватывает ноль, снижение "
         "может быть случайным):",
         "",
         *([f"- {d}" for d in drops] or ["- нет"]),
         "",
-        "## F1 детектора",
+        "## F1 и F2 детектора",
         "",
-        "Схема type — спаны пересеклись и тип совпал, strict — границы и тип совпали точно; покрытие "
+        "Схема type — спаны пересеклись и тип совпал, strict — границы и тип совпали точно; P и R — "
+        "точность и полнота по схеме type; F2 — полнота весит вдвое больше точности (пропуск ПДн "
+        "дороже ложного срабатывания); покрытие "
         "маски — доля символов ПДн под маской. Разметка «профиль» — только типы профиля, которые набор "
         "размечает; «все ПДн» — типы вне профиля считаются пропусками. В скобках — 95 % интервал "
         "разницы, парный кластерный бутстрап по сессиям (1000 повторов). Δ и интервал — до "
-        "округления, в единицах F1. Подробно — "
+        "округления. Подробно — "
         "[docs/metrics.md](../../metrics.md).",
         "",
-        "| Набор | Разметка | Спанов ПДн | type F1 было | стало | Δ | strict F1 | Покрытие маски |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Набор | Разметка | Спанов ПДн | P | R | type F1 | Δ F1 | type F2 | Δ F2 | strict F1 "
+        "| Покрытие маски |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
         *f1_lines,
         "",
         "## Ошибки по адресатам",
@@ -338,6 +420,10 @@ def main() -> int:
         "",
         *sections,
     ]
+    if (args.old / WILDCHAT).exists() and (args.new / WILDCHAT).exists():
+        old, new, pair_notes = pair(args.old / WILDCHAT, args.new / WILDCHAT)
+        notes += [f"- wildchat-ru: {n}" for n in pair_notes]
+        text += wildchat_section(old, new, args.labels)
     if skipped or notes:
         text += ["## Замечания", "", *skipped, *notes, ""]
     args.out.parent.mkdir(parents=True, exist_ok=True)
