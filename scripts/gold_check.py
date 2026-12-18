@@ -3,13 +3,30 @@
     uv run python -m scripts.gold_check export      # → data/labeling/gold-check-v1/{sheet.csv,key.json}
     uv run python -m scripts.gold_check score       # sheet-*.csv → docs/reports/final/gold-check.md
 
+Набор без автоэталона (wildchat-ru: реальный трафик, эталон ставят люди):
+
+    uv run python -m scripts.gold_check export --logs N:/pii-runtime/wildchat-ru/logs-v5.jsonl \\
+        --dir N:/pii-runtime/wildchat-ru/labeling --limit 200 --by type --per-session 2
+    uv run python -m scripts.gold_check agree --dir N:/pii-runtime/wildchat-ru/labeling \\
+        --answers N:/pii-runtime/wildchat-ru/final.jsonl --out docs/reports/final/wildchat-ru.md
+
 Эталон агента автоматический: вердикт выводится из разметки фрагментов (`evaluation.metrics.expected`).
 Здесь человек, не видевший ни разметки, ни ответов агента, ставит категорию каждой находке сам
 (pii / sensitive / none / unsure). Отчет: согласие человека с автоэталоном (каппа по «маскировать /
 нет» с бутстрап-интервалом) и точность агента по обоим эталонам на одних и тех же находках.
 
 Лист собирается из логов детектора, до прогона агента. Находок больше LIMIT — стратифицированная
-выборка по (вид находки, вердикт эталона), seed 0; порядок перемешан.
+выборка по (вид находки, вердикт эталона), seed 0; порядок перемешан. `--by type` — слои (домен, вид,
+тип детектора) для наборов без эталона; `--per-session N` — не больше N находок на сессию, одно значение
+фрагмента — один раз (иначе длинный диалог со списком займет весь лист).
+
+`page` — тот же лист страницей для разметчика (`label.html` рядом с `sheet.csv`): один файл без сети,
+кнопки 1–4, ответы сохраняются в браузере, в конце скачивается `sheet-<имя>.csv` в формате листа.
+
+`agree` — эталон из двух листов: согласие людей (каппа «маскировать / нет» с интервалом), расхождения
+и «не уверен» у одного из двух — в `disputed.csv` третьему; его ответы в `resolved.csv` (те же колонки).
+Эталон: совпавшая категория, иначе решение третьего. По нему — точность агента, потеря ПДн (человек:
+маскировать, агент: нет) и снятые ложные срабатывания (человек: нет, агент: нет), по доменам.
 """
 
 import argparse
@@ -42,7 +59,7 @@ COLUMNS = ("item", "сообщение", "фрагмент", "тип детек�
 def cases(logs: Path) -> list[dict]:
     """Все находки набора: реплика с фрагментом и автоэталон."""
     out = []
-    for _, session, log, gold in load_records(logs):
+    for domain, session, log, gold in load_records(logs):
         turns = {m.turn: m.text for m in session.messages}
         for case in build_cases(log, session):
             text = turns[case.turn]
@@ -52,6 +69,8 @@ def cases(logs: Path) -> list[dict]:
             out.append(
                 {
                     "case_id": case.id,
+                    "domain": domain,
+                    "session": session.id,
                     "kind": case.kind,
                     "type": case.type,
                     "text": case.text,
@@ -63,15 +82,42 @@ def cases(logs: Path) -> list[dict]:
     return out
 
 
-def pick(rows: list[dict], limit: int, seed: int) -> list[dict]:
-    """Все находки, а если их больше limit — пропорционально по (вид, вердикт эталона)."""
+def layer(r: dict, by: str) -> tuple:
+    return (
+        (r["kind"], r["expected"])
+        if by == "expected"
+        else (r["domain"], r["kind"], r["type"] or "")
+    )
+
+
+def thin(rows: list[dict], per_session: int, rng: random.Random) -> list[dict]:
+    """Не больше per_session находок на сессию, одно значение фрагмента — один раз."""
+    rows = list(rows)
+    rng.shuffle(rows)
+    seen, used, out = set(), Counter(), []
+    for r in rows:
+        value = " ".join(r["text"].lower().split())
+        if value in seen or used[r["session"]] >= per_session:
+            continue
+        seen.add(value)
+        used[r["session"]] += 1
+        out.append(r)
+    return sorted(out, key=lambda r: r["case_id"])
+
+
+def pick(
+    rows: list[dict], limit: int, seed: int, by: str = "expected", per_session: int = 0
+) -> list[dict]:
+    """Все находки, а если их больше limit — пропорционально по слоям (`layer`)."""
     rng = random.Random(seed)
+    if per_session:
+        rows = thin(rows, per_session, rng)
     if len(rows) <= limit:
         chosen = list(rows)
     else:
         strata = defaultdict(list)
         for r in rows:
-            strata[(r["kind"], r["expected"])].append(r)
+            strata[layer(r, by)].append(r)
         # квота слоя пропорциональна его размеру, но не меньше 1: редкий вид находки не теряется;
         # перебор снимаем с самого крупного слоя, недобор добираем случайно из остатка
         quota = {s: max(1, round(limit * len(p) / len(rows))) for s, p in strata.items()}
@@ -88,7 +134,7 @@ def pick(rows: list[dict], limit: int, seed: int) -> list[dict]:
 
 def export(args) -> int:
     rows = cases(args.logs)
-    items = pick(rows, args.limit, args.seed)
+    items = pick(rows, args.limit, args.seed, args.by, args.per_session)
     args.dir.mkdir(parents=True, exist_ok=True)
     key = {}
     with (args.dir / "sheet.csv").open("w", encoding="utf-8-sig", newline="") as f:
@@ -97,7 +143,9 @@ def export(args) -> int:
         for i, r in enumerate(items, 1):
             item = f"g{i:03d}"
             w.writerow((item, r["context"], r["text"], r["type"] or "", "", ""))
-            key[item] = {k: r[k] for k in ("case_id", "kind", "type", "expected", "category")}
+            key[item] = {
+                k: r[k] for k in ("case_id", "domain", "kind", "type", "expected", "category")
+            }
     (args.dir / "key.json").write_text(
         json.dumps(
             {
@@ -225,6 +273,121 @@ def score(args) -> int:
     return 0
 
 
+def page(args) -> int:
+    """sheet.csv → label.html: данные встроены в страницу, сеть не нужна."""
+    with (args.dir / "sheet.csv").open(encoding="utf-8-sig", newline="") as f:
+        rows = [
+            {
+                "item": r["item"],
+                "text": r["сообщение"],
+                "fragment": r["фрагмент"],
+                "type": r["тип детектора"],
+            }
+            for r in csv.DictReader(f)
+        ]
+    data = json.dumps(rows, ensure_ascii=False).replace("</", "<\\/")  # текст не закроет <script>
+    template = Path(__file__).with_name("label_page.html").read_text("utf-8")
+    html = template.replace("/*ROWS*/[]", data).replace("/*SHEET*/", args.dir.name)
+    (args.dir / "label.html").write_text(html, "utf-8", newline="\n")
+    print(f"{args.dir / 'label.html'}: {len(rows)} строк")
+    return 0
+
+
+MASKED = ("false_positive", "no_issue")  # ответ агента «не маскировать»
+
+
+def outcome(rows: list[tuple[dict, str, str | None]]) -> list[str]:
+    """rows: (строка ключа, категория эталона, ответ агента) → строки таблицы метрик."""
+    entity = [(v, c) for v, c, _ in rows if v["kind"] == "entity"]
+    precise = sum(decision(c) == "маскировать" for _, c in entity)
+    lines = [
+        f"| Находок с эталоном | {len(rows)} |",
+        f"| ПДн по эталону среди находок детектора | {share(precise, len(entity))} |",
+    ]
+    answered = [(v, c, g) for v, c, g in rows if g not in (None, "ошибка")]
+    if not answered:
+        return lines
+    right = sum(g == verdict(v["kind"], c) for v, c, g in answered)
+    pii = [g for _, c, g in answered if decision(c) == "маскировать"]
+    clean = [g for _, c, g in answered if decision(c) == "нет"]
+    unsure = sum(g == "uncertain" for *_, g in answered)
+    lost = sum(g in MASKED for g in pii)
+    removed = sum(g in MASKED for g in clean)
+    return [
+        *lines,
+        f"| Точность агента | {share(right, len(answered))} |",
+        f"| Потеря ПДн: эталон «маскировать», агент «нет» | {share(lost, len(pii))} |",
+        f"| Снятые ложные: эталон «нет», агент «нет» | {share(removed, len(clean))} |",
+        f"| Агент «не уверен» | {share(unsure, len(answered))} |",
+    ]
+
+
+def agree(args) -> int:
+    data = json.loads((args.dir / "key.json").read_text("utf-8"))
+    key = data["items"]
+    sheets = sorted(args.dir.glob("sheet-*.csv"))
+    if len(sheets) != 2:
+        print(f"в {args.dir} нужно ровно два sheet-*.csv, найдено {len(sheets)}")
+        return 1
+    (na, a), (nb, b) = ((p.stem.removeprefix("sheet-"), read_sheet(p)) for p in sheets)
+    both = sorted(set(a) & set(b))
+    pairs = [
+        (int(decision(a[i]) == "маскировать"), int(decision(b[i]) == "маскировать"))
+        for i in both
+        if "не уверен" not in (decision(a[i]), decision(b[i]))
+    ]
+    kappa = "—"
+    if pairs:
+        lo, hi = kappa_ci(pairs)
+        kappa = f"{cohen_kappa(pairs):.2f} [{lo:.2f}; {hi:.2f}]"
+    disputed = [i for i in both if decision(a[i]) != decision(b[i])]
+    with (args.dir / "sheet.csv").open(encoding="utf-8-sig", newline="") as f:
+        blank = {row["item"]: row for row in csv.DictReader(f)}
+    with (args.dir / "disputed.csv").open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(COLUMNS)
+        for i in disputed:
+            w.writerow([blank[i][c] for c in COLUMNS])
+    resolved = read_sheet(args.dir / "resolved.csv") if (args.dir / "resolved.csv").exists() else {}
+    gold = {i: a[i] for i in both if i not in disputed}
+    gold |= {i: resolved[i] for i in disputed if i in resolved}
+    got = {r["case_id"]: r["got"] for r in load(str(args.answers))} if args.answers.exists() else {}
+    table = Counter((decision(a[i]), decision(b[i])) for i in both)
+    order = ("маскировать", "нет", "не уверен")
+    lines = [
+        f"# {args.title}: эталон людей и точность агента",
+        "",
+        f"Логи: `{data['logs']}`; в листе {len(key)} находок из {data['total']}. Разметчики: {na}, {nb} "
+        f"(вслепую); расхождений {len(disputed)}, решено третьим {len(set(disputed) & set(resolved))}. "
+        f"Ответы агента: `{args.answers.as_posix()}`{'' if got else ' (нет)'}. "
+        "Методика — docstring `scripts/gold_check.py`.",
+        "",
+        "## Согласие людей",
+        "",
+        f"Оценили оба: {len(both)}; совпало решение: {share(len(both) - len(disputed), len(both))}; "
+        f"каппа «маскировать / нет» (без «не уверен», n = {len(pairs)}): {kappa}.",
+        "",
+        f"| {na} ↓ / {nb} → | " + " | ".join(order) + " |",
+        "|---|---|---|---|",
+        *(f"| {x} | " + " | ".join(str(table[(x, y)]) for y in order) + " |" for x in order),
+        "",
+    ]
+    for name, keep in [
+        ("Все", lambda d: True),
+        *((d, lambda x, d=d: x == d) for d in sorted({v["domain"] for v in key.values()})),
+    ]:
+        rows = [
+            (key[i], c, got.get(key[i]["case_id"]))
+            for i, c in sorted(gold.items())
+            if keep(key[i]["domain"])
+        ]
+        lines += [f"## {name}", "", "| | Значение |", "|---|---|", *outcome(rows), ""]
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text("\n".join(lines).rstrip("\n") + "\n", "utf-8", newline="\n")
+    print("\n".join(lines))
+    return 0
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -234,12 +397,21 @@ def main() -> int:
     e.add_argument("--dir", type=Path, default=DIR)
     e.add_argument("--limit", type=int, default=LIMIT)
     e.add_argument("--seed", type=int, default=SEED)
+    e.add_argument("--by", choices=("expected", "type"), default="expected")
+    e.add_argument("--per-session", type=int, default=0)
     s = sub.add_parser("score")
     s.add_argument("--dir", type=Path, default=DIR)
     s.add_argument("--answers", type=Path, default=ANSWERS)
     s.add_argument("--out", type=Path, default=OUT)
+    g = sub.add_parser("agree")
+    g.add_argument("--dir", type=Path, required=True)
+    g.add_argument("--answers", type=Path, required=True)
+    g.add_argument("--out", type=Path, required=True)
+    g.add_argument("--title", default="wildchat-ru")
+    pg = sub.add_parser("page")
+    pg.add_argument("--dir", type=Path, required=True)
     args = parser.parse_args()
-    return export(args) if args.cmd == "export" else score(args)
+    return {"export": export, "score": score, "agree": agree, "page": page}[args.cmd](args)
 
 
 if __name__ == "__main__":

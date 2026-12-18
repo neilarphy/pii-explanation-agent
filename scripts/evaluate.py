@@ -36,7 +36,8 @@ ATTEMPTS = 3
 
 
 def load_records(path: Path):
-    for line in path.read_text("utf-8").splitlines():
+    # split("\n"), не splitlines(): в реальных текстах бывает U+2028, splitlines режет строку по нему
+    for line in filter(str.strip, path.read_text("utf-8").split("\n")):
         r = json.loads(line)
         yield (
             r["domain"],
@@ -91,7 +92,11 @@ def sample_cases(records, per_class: int, seed: int):
 
 def same_cases(records, previous: Path):
     """Те же находки, что в прошлом прогоне, плюс находки кода, которых тогда не было."""
-    ids = {json.loads(line)["case_id"] for line in previous.read_text("utf-8").splitlines()}
+    ids = {
+        json.loads(line)["case_id"]
+        for line in previous.read_text("utf-8").split("\n")
+        if line.strip()
+    }
     pool: dict[str, int] = dict.fromkeys(VERDICTS, 0)
     picked = []
     for domain, session, log, gold in records:

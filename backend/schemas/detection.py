@@ -20,8 +20,16 @@ Reason = Literal[
 
 # Типы детектора, которые для политики, проверок кодом и сверки с эталоном — один тип. Детектор v5
 # выделяет ИНН и СНИЛС правилами в свои типы, а модель и эталоны наборов знают только NATIONAL_ID.
+# Профиль v6 добавил ОГРНИП, CVC и коды/токены: ОГРНИП — номер человека-предпринимателя, CVC и
+# TOKEN — секреты (у агента и в проверках кодом это NATIONAL_ID и SECRET).
 # Исходный тип остается в логе, ответе и сводке: он точнее говорит, какое правило сработало.
-TYPE_FAMILY = {"INN": "NATIONAL_ID", "SNILS": "NATIONAL_ID"}
+TYPE_FAMILY = {
+    "INN": "NATIONAL_ID",
+    "SNILS": "NATIONAL_ID",
+    "OGRNIP": "NATIONAL_ID",
+    "CVC": "SECRET",
+    "TOKEN": "SECRET",
+}
 
 
 def type_family(pii_type: str) -> str:

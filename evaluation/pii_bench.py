@@ -22,11 +22,12 @@ TYPE_MAP: dict[str, str | None] = {
     "PASSPORT_NUMBER": "PASSPORT",
     "INN": "NATIONAL_ID",
     "SNILS": "NATIONAL_ID",
-    "CVC": None,
     "KPP": None,
     "OGRN": None,
-    "OGRNIP": None,
-    "TOKEN": None,
+    # правила для них появились в профиле v6; у v5 здесь полнота 0, прирост виден в той же таблице
+    "OGRNIP": "NATIONAL_ID",
+    "CVC": "SECRET",
+    "TOKEN": "SECRET",
     # документов ниже в профиле детектора пока нет (задача в PR #5): до правки — полнота 0,
     # после — прирост виден в той же таблице
     "DRIVER_LICENSE": "DRIVER_LICENSE",

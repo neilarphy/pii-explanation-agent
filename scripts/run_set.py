@@ -6,7 +6,8 @@
         --out runs/v5-dev/redmadrobot.jsonl --per-class 60 --max-caps 900000
 
 Агент — основной (qwen3.8-27b, харнесс, промпт v2), как в сервисе и в прогонах итерации 10;
---agent bare — та же модель без фактов кода и проверки ответа (для сравнения). Каждый
+--agent bare — та же модель без фактов кода и проверки ответа (для сравнения); --only key.json —
+только находки листа разметки (набор без автоэталона, wildchat-ru). Каждый
 ответ сразу дописывается в --out; повторный запуск берет только находки без ответа (и с ответом
 «ошибка»), поэтому упавший или остановленный потолком прогон продолжается с места, а выборка
 по --per-class и --seed та же. Строки — в формате scripts.evaluate: их читают agent_slices и judge.
@@ -57,7 +58,7 @@ def select(items: list, per_class: int, seed: int) -> list:
 def done_ids(path: Path) -> set[str]:
     if not path.exists():
         return set()
-    rows = [json.loads(line) for line in path.read_text("utf-8").splitlines() if line.strip()]
+    rows = [json.loads(line) for line in path.read_text("utf-8").split("\n") if line.strip()]
     return {r["case_id"] for r in rows if r.get("got") != "ошибка"}
 
 
@@ -97,11 +98,17 @@ def main() -> int:
         help="bare — без фактов и проверки",
     )
     parser.add_argument("--classes", help="только эти ожидаемые вердикты, через запятую")
+    parser.add_argument(
+        "--only", type=Path, help="только находки из key.json листа разметки (scripts.gold_check)"
+    )
     args = parser.parse_args()
 
     items = all_cases(args.logs)
     if args.classes:
         items = [it for it in items if it[0] in args.classes.split(",")]
+    if args.only:
+        keep = {v["case_id"] for v in json.loads(args.only.read_text("utf-8"))["items"].values()}
+        items = [it for it in items if it[5].id in keep]
     chosen = select(items, args.per_class, args.seed)
     done = done_ids(args.out)
     todo = [it for it in chosen if it[5].id not in done]
