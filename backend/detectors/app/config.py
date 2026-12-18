@@ -46,6 +46,7 @@ class Profile:
     ner_label_groups: tuple[tuple[str, ...], ...] = ()
     ner_schema_labels: tuple[tuple[str, ...], ...] = ()
     contextual_exclusions: bool = False
+    policy_filters: bool = False
 
     @property
     def model_groups(self) -> tuple[tuple[str, ...], ...]:
@@ -88,6 +89,7 @@ def load_profile(path: Path | None = None) -> Profile:
         defaults, public_types = data["default_ner_labels"], data["public_types"]
         resolve_conflicts = data.get("resolve_conflicts", False)
         contextual_exclusions = data.get("contextual_exclusions", False)
+        policy_filters = data.get("policy_filters", False)
         if (
             not all(isinstance(value, str) and value.strip() for value in (name, policy))
             or not isinstance(defaults, list)
@@ -99,6 +101,7 @@ def load_profile(path: Path | None = None) -> Profile:
             or not isinstance(data["rules"], list)
             or type(resolve_conflicts) is not bool
             or type(contextual_exclusions) is not bool
+            or type(policy_filters) is not bool
         ):
             raise ValueError
         rules = tuple(Rule(**rule) for rule in data["rules"])
@@ -152,4 +155,5 @@ def load_profile(path: Path | None = None) -> Profile:
         groups,
         schemas,
         contextual_exclusions=contextual_exclusions,
+        policy_filters=policy_filters,
     )

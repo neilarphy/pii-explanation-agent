@@ -17,6 +17,7 @@ from .observations import (
     RegexDetectorInterface,
     RegexRun,
 )
+from .policy_filters import policy_reason
 from .schemas import (
     DetectResponse,
     Entity,
@@ -39,6 +40,7 @@ def merge_observations(
     *,
     resolve_conflicts=False,
     contextual_exclusions=False,
+    policy_filters=False,
 ):
     """Return entities and full candidates, without clocks, mutation or model calls."""
     observations = [*model.observations, *regex.observations]
@@ -102,6 +104,11 @@ def merge_observations(
         if contextual_exclusions and accepted and excluded_candidate(text, candidate):
             candidate.decision = "rejected"
             candidate.reason = "context_mismatch"
+        if policy_filters and candidate.decision == "accepted":
+            reason = policy_reason(text, candidate)
+            if reason is not None:
+                candidate.decision = "rejected"
+                candidate.reason = reason
         candidates.append(candidate)
     if resolve_conflicts:
         resolve_identifier_conflicts(text, candidates, contextual_ids)
@@ -137,6 +144,7 @@ def build_response(text, model, regex, profile, request_id, timings):
         profile.accept_threshold,
         resolve_conflicts=profile.resolve_conflicts,
         contextual_exclusions=profile.contextual_exclusions,
+        policy_filters=profile.policy_filters,
     )
     return DetectResponse(
         request_id=UUID(str(request_id)),

@@ -120,6 +120,11 @@ PROFILE_FILE=/absolute/path/experiment.toml docker compose \
 Профиль `config/profile-v6.toml` подключается через `PROFILE_PATH` или `PROFILE_FILE`.
 Список рекомендаций и условия срабатывания описаны в [изменениях v6](profile-v6-changes.md).
 
+Профиль `config/profile-v7.toml` — v6 и общие проверки формата и политики проекта
+(`policy_filters = true`): название поля без значения, сумма, ИНН и ОГРН организации, 8-800,
+служебный ящик, дата без признака рождения, город без улицы. Описание и порядок подбора —
+в [изменениях v7](profile-v7-changes.md).
+
 `config/profile-with-ip.toml` содержит те же 16 правил и ещё два для IPv4/IPv6,
 имя профиля — `pii-ru-en-v5-ip`. IP проверяются через стандартный `ipaddress`.
 Выбрать встроенный вариант в Compose можно из `backend/detectors/`:
