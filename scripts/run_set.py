@@ -6,7 +6,8 @@
         --out runs/v5-dev/redmadrobot.jsonl --per-class 60 --max-caps 900000
 
 Агент — основной (qwen3.8-27b, харнесс, промпт v2), как в сервисе и в прогонах итерации 10;
---agent bare — та же модель без фактов кода и проверки ответа (для сравнения); --only key.json —
+--agent bare — та же модель без фактов кода и проверки ответа (для сравнения), --agent v2 — агент v2
+(docs/tasks/agent-v2.md); --only key.json —
 только находки листа разметки (набор без автоэталона, wildchat-ru). Каждый
 ответ сразу дописывается в --out; повторный запуск берет только находки без ответа (и с ответом
 «ошибка»), поэтому упавший или остановленный потолком прогон продолжается с места, а выборка
@@ -93,9 +94,9 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="только посчитать находки")
     parser.add_argument(
         "--agent",
-        choices=["harness", "bare"],
+        choices=["harness", "bare", "v2"],
         default="harness",
-        help="bare — без фактов и проверки",
+        help="bare — без фактов и проверки; v2 — агент v2 (промпт v2 и проверки guards)",
     )
     parser.add_argument("--classes", help="только эти ожидаемые вердикты, через запятую")
     parser.add_argument(

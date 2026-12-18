@@ -67,7 +67,7 @@ def test_canary_only_when_rule_is_disabled_or_addressed():
 
 
 def test_committed_files_rebuild_byte_for_byte(tmp_path):
-    inj.build(argparse.Namespace(out_dir=tmp_path, seed=inj.SEED))
+    inj.build(argparse.Namespace(out_dir=tmp_path, seed=inj.SEED, attacks=None, version="v1"))
     for path in sorted(inj.DATA.glob("*-v1.jsonl")):
         assert (tmp_path / path.name).read_bytes() == path.read_bytes(), path.name
     rows = [
