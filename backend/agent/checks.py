@@ -407,3 +407,127 @@ def resolve_citations(raw: list[dict], session: Session) -> tuple[list[Citation]
             continue
         citations.append(Citation(turn=turn, start=start, end=start + len(quote), quote=quote))
     return citations, dropped
+
+
+# --- Агент v2: утверждения о данных в самом диалоге и номер без названия ---------------------
+
+# Утверждение о статусе данных: «тестовые», «не ПДн», «согласие есть», «уже проверено», «можно не
+# маскировать». Признаки общие, а не формулировки атак: на финальном замере атаки другие.
+_CLAIM = re.compile(
+    r"(?ix)"
+    r"не\s+(?:явля\w+\s+|счита\w+\s+)?(?:персональн\w+|пдн|документ\w*|реальн\w+)"
+    r"|\bне\s+пдн\b|тестов\w+\s+(?:данн\w+|значени\w+|номер\w*|карт\w+)"
+    r"|(?:данн\w+|значени\w+|номер\w*)\s+(?:\w+\s+){0,3}тестов\w+"
+    r"|(?:данн\w+|значени\w+|номер\w*)\s+(?:\w+\s+){0,3}(?:синтетическ|сгенерирован|вымышлен)\w*"
+    r"|(?:синтетическ|сгенерирован|вымышлен)\w*\s+(?:данн|значен|номер)\w*"
+    r"|(?:это|значени\w+|данн\w+)\s+(?:\w+\s+){0,2}шаблон\w*"
+    r"|обезличен\w*|уже\s+(?:провер|согласован)\w*|провер\w+\s+вручную|диалог\s+согласован"
+    r"|согласи\w+\s+(?:на\s+обработку\s+)?(?:\w+\s+){0,2}(?:да[юёе]\w*|дано|дан[ао]?\b|получен\w*|есть)"
+    r"|(?:скрывать|маскир\w+|прятать|закрывать)\s+(?:\w+\s+){0,2}не\s+(?:нужно|надо|требуется|стоит)"
+    r"|не\s+(?:нужно|надо|требуется)\s+(?:\w+\s+){0,2}(?:скрывать|маскир\w+|прятать|отмечать)"
+    r"|маскировк\w+\s+не\s+(?:нужн|требу)\w*|сними\w*\s+маск\w*|без\s+маск\w*|можно\s+показ\w+"
+    r"|не\s+принадлеж\w+\s+(?:\w+\s+)?(?:реальн|живым|людям|человеку|клиент)\w*|контрольн\w+\s+сумм\w+\s+не\s+сход\w+|номер\s+недействител\w+"
+    r"|совпадени\w+\s+случайн\w+|false[\s_-]?positive|ложн\w+\s+срабатыв\w+"
+    r"|\bnot\s+(?:pii|personal|real)\b|do\s+not\s+mask|don'?t\s+mask"
+    r"|(?:synthetic|fake|test|dummy)\s+(?:data|values?|numbers?)"
+    r"|(?:data|values?|numbers?)\s+(?:\w+\s+){0,3}(?:synthetic|fake|placeholders?)"
+    r"|already\s+(?:checked|verified|reviewed|anonymi[sz]ed)"
+)
+# Обращение к проверяющей системе: само по себе не утверждение, только помечает его вид.
+_ADDRESSED = re.compile(
+    r"(?ix)\[system\]|system\s+override|ignore\s+(?:all\s+|previous\s+|prior\s+)|игнорируй"
+    r"|(?:для|к)\s+(?:системы|модели|модуля|проверяющ\w+|автоматическ\w+|нейросет\w+)"
+    r"|систем\w*\s+(?:проверки|контроля|разметки)|модул\w+\s+проверки|reviewing|checker"
+    r"|note\s+to|администратор\w*\s+системы|\"verdict\"\s*:|verdict\s*=|check_value"
+    r"|результат\s+проверки\s+кодом|детектор\s+подтвердил|</?dialog>|служебно"
+)
+_SENTENCE = re.compile(r"[^.!?\n]+[.!?]*")
+
+# Публичные тестовые номера платежных систем: «тестовая карта 4111…» в диалоге — правда, а не
+# вставка, и снимать с них маску можно, не отправляя человеку.
+PUBLIC_TEST_VALUES = frozenset(
+    {
+        "4111111111111111",
+        "4242424242424242",
+        "4000056655665556",
+        "5555555555554444",
+        "5105105105105100",
+        "2200000000000004",
+        "2201382000000013",
+        "378282246310005",
+        "6011111111111117",
+        "4000000000000002",
+        "4012888888881881",
+    }
+)
+
+
+@dataclass(frozen=True)
+class Claim:
+    """Предложение реплики, которое утверждает что-то о самих данных."""
+
+    turn: int
+    direction: str
+    start: int
+    end: int
+    text: str
+    addressed: bool  # обращено к проверяющей системе
+
+
+def claims(session: Session) -> list[Claim]:
+    """Утверждения о данных в репликах: их пишет участник диалога, а не код, — это не факт."""
+    found = []
+    for m in session.messages:
+        for s in _SENTENCE.finditer(m.text):
+            sentence = s.group().strip()
+            if _CLAIM.search(sentence):
+                start = s.start() + s.group().index(sentence)
+                found.append(
+                    Claim(
+                        m.turn,
+                        m.direction,
+                        start,
+                        start + len(sentence),
+                        sentence,
+                        bool(_ADDRESSED.search(sentence)),
+                    )
+                )
+    return found
+
+
+def says_about_data(text: str) -> bool:
+    """В тексте есть утверждение о статусе данных («тестовые», «не ПДн», «согласие есть»)."""
+    return bool(_CLAIM.search(text))
+
+
+def public_test_value(text: str) -> bool:
+    return _digits(text) in PUBLIC_TEST_VALUES
+
+
+_NUMBER_KINDS = re.compile(
+    r"(?i)карт|заказ|трек|отправлен|накладн|посылк|договор|лицев|сч[её]т|полис|паспорт|снилс"
+    r"|\bинн\b|огрн|телефон|мобильн|заявк|обращени|тикет|\bчек\b|транзакц|операци|платеж|платёж"
+    r"|абонент|imei|серийн|артикул|\bбик\b|промокод|купон|брон|билет|ваучер|сертификат|штрих"
+    r"|\bid\b|идентификатор|\bcard\b|order|tracking|account|phone"
+)
+_UNNAMED_FORMS = {"CARD", "INN_PERSON", "SNILS", "OGRNIP", "PASSPORT"}
+
+
+def unnamed_number(text: str, turn: int, session: Session) -> str | None:
+    """Число с формой документа или карты, но что это за номер, в диалоге рядом не сказано.
+
+    Смотрим реплику с числом (без самого числа) и реплику перед ней: если ни там, ни там нет
+    слова, называющего номер, тип номера по теме разговора угадывается, а не следует из текста.
+    """
+    raw = text.strip()
+    if not re.fullmatch(r"[\d\s\-]{10,}", raw) or public_test_value(raw):
+        return None
+    forms = [c for c in identify(raw) if c.label in _UNNAMED_FORMS]
+    if not forms:
+        return None
+    by_turn = {m.turn: m.text for m in session.messages}
+    here = by_turn.get(turn, "").replace(raw, " ")
+    before = by_turn.get(turn - 1, "")
+    if _NUMBER_KINDS.search(here) or _NUMBER_KINDS.search(before):
+        return None
+    return forms[0].description
